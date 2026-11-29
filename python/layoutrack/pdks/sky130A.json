@@ -1,0 +1,678 @@
+{
+  "name": "sky130A",
+  "aliases": [
+    "sky130",
+    "sky130a",
+    "skywater130"
+  ],
+  "probes": [
+    "{root}/{name}"
+  ],
+  "grid_nm": 5,
+  "decks": {
+    "magic": {
+      "rc": "libs.tech/magic/sky130A.magicrc"
+    },
+    "drc": {
+      "magic": "libs.tech/magic/sky130A.tech",
+      "klayout": "libs.tech/klayout/drc/sky130A_mr.drc"
+    },
+    "lvs": {
+      "netgen": "libs.tech/netgen/sky130A_setup.tcl"
+    },
+    "pex": {
+      "magic": "libs.tech/magic/sky130A.magicrc"
+    },
+    "antenna": {
+      "magic": "libs.tech/magic/check_antenna.py"
+    },
+    "density": {
+      "magic": "libs.tech/magic/check_density.py"
+    }
+  },
+  "lef": "libs.ref/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef",
+  "lyp": "libs.tech/klayout/tech/sky130A.lyp",
+  "cifoutput": "libs.tech/magic/sky130A.tech",
+  "rules_sources": [
+    [
+      "magic",
+      "libs.tech/magic/sky130A.tech",
+      "libs.tech/magic/sky130A.magicrc"
+    ]
+  ],
+  "roles": {
+    "diff": "diff",
+    "tap": "tap",
+    "poly": "poly",
+    "nwell": "nwell",
+    "dnwell": "dnwell",
+    "pwell": "pwell",
+    "contact": "licon1",
+    "nimplant": "nsdm",
+    "pimplant": "psdm",
+    "npc": "npc",
+    "hvi": "hvi",
+    "poly_res": "poly.res",
+    "urpm": "URPM",
+    "rpm": "rpm",
+    "mim_bottom": "met3",
+    "mim_top": "capm",
+    "mim_cut": "mimcc",
+    "boundary": "prBoundary",
+    "gate": "gate",
+    "diff_contact": ["ndiffc", "pdiffc"],
+    "tap_contact": ["nsubdiffcont", "psubdiffcont"],
+    "poly_contact": ["polycont"]
+  },
+  "secondary_rd": {
+    "klayout": {"feol": "true", "beol": "true"}
+  },
+  "documented": [
+    {"kind": "enclose", "roles": ["nwell", "varactor"], "device": "varactor", "nm": 150, "rule_id": "varac.5",
+     "source": "https://skywater-pdk.readthedocs.io/en/main/rules/periphery.html#id18 (varac.5: min enclosure of poly overlapping Var_channel by nwell, 0.150 um)"},
+    {"kind": "enclose", "roles": ["nwell", "dnwell"], "nm": 400, "rule_id": "nwell.5",
+     "source": "https://skywater-pdk.readthedocs.io/en/main/rules/periphery.html#id7 (nwell.5: deep nwell must be enclosed by nwell by at least 0.400 um)"},
+    {"kind": "enclose", "roles": ["npc", "poly_contact"], "nm": 100, "rule_id": "licon.15",
+     "source": "https://skywater-pdk.readthedocs.io/en/main/rules/periphery.html#id22 (licon.15: poly_licon must be enclosed by npc by 0.100 um)"}
+  ],
+  "local_interconnect": "li1",
+  "rule_aliases": [
+    {
+      "magic": "cap2m.1",
+      "klayout": "cap2m.1",
+      "evidence": "normalised: MiM2 cap width < %d (cap2m.1) | cap2m.1 : min. cap2m width : 1.0um"
+    },
+    {
+      "magic": "cap2m.11",
+      "klayout": "cap2m.11",
+      "evidence": "normalised: MiM2 cap spacing to unrelated metal4 < %d (cap2m.11) | cap2m.11 : Min spacing of cap2m and met4 not overlapping cap2m : 0.5um"
+    },
+    {
+      "magic": "cap2m.2a",
+      "klayout": "cap2m.2a",
+      "evidence": "normalised: MiM2 cap spacing < %d (cap2m.2a) | cap2m.2a : min. cap2m spacing : 0.84um"
+    },
+    {
+      "magic": "cap2m.2b",
+      "klayout": "cap2m.2b",
+      "evidence": "normalised: MiM2 cap bottom plate spacing < %d (cap2m.2b) | cap2m.2b : min. cap2m spacing : 1.2um"
+    },
+    {
+      "magic": "cap2m.3",
+      "klayout": "cap2m.3",
+      "evidence": "normalised: Metal4 must surround MiM2 cap by %d (cap2m.3) | cap2m.3 : min. m4 enclosure of cap2m : 0.14um"
+    },
+    {
+      "magic": "capm.1",
+      "klayout": "capm.1",
+      "evidence": "normalised: MiM cap width < %d (capm.1) | capm.1 : min. capm width : 1.0um"
+    },
+    {
+      "magic": "capm.11",
+      "klayout": "capm.11",
+      "evidence": "normalised: MiM cap spacing to unrelated metal3 < %d (capm.11) | capm.11 : Min spacing of capm and met3 not overlapping capm : 0.5um"
+    },
+    {
+      "magic": "capm.2a",
+      "klayout": "capm.2a",
+      "evidence": "normalised: MiM cap spacing < %d (capm.2a) | capm.2a : min. capm spacing : 0.84um"
+    },
+    {
+      "magic": "capm.2b",
+      "klayout": "capm.2b",
+      "evidence": "normalised: MiM cap bottom plate spacing < %d (capm.2b) | capm.2b : min. capm spacing : 1.2um"
+    },
+    {
+      "magic": "capm.3",
+      "klayout": "capm.3",
+      "evidence": "normalised: Metal3 must surround MiM cap by %d (capm.3) | capm.3 : min. capm and m3 enclosure of m3 : 0.14um"
+    },
+    {
+      "magic": "diff/tap.1",
+      "klayout": "difftap.1",
+      "evidence": "normalised: Diffusion width < %d (diff/tap.1) | difftap.1 : min. diff width across areaid:ce : 0.15um"
+    },
+    {
+      "magic": "diff/tap.3",
+      "klayout": "difftap.3",
+      "evidence": "normalised: Diffusion spacing < %d (diff/tap.3) | difftap.3 : min. difftap spacing : 0.27um"
+    },
+    {
+      "magic": "dnwell.2",
+      "klayout": "dnwell.2",
+      "evidence": "normalised: Deep N-well width < %d (dnwell.2) | dnwell.2 : min. dnwell width : 3.0um"
+    },
+    {
+      "magic": "hvntm.2",
+      "klayout": "hvntm.2",
+      "evidence": "normalised: HVNTM spacing < %d (hvntm.2) | hvntm.2 : min. hvntm spacing : 0.7um"
+    },
+    {
+      "magic": "li.1",
+      "klayout": "li.1",
+      "evidence": "normalised: Local interconnect width < %d (li.1) | li.1 : min. li width : 0.17um"
+    },
+    {
+      "magic": "li.3",
+      "klayout": "li.3",
+      "evidence": "normalised: Local interconnect spacing < %d (li.3) | li.3 : min. li spacing : 0.17um"
+    },
+    {
+      "magic": "li.5",
+      "klayout": "li.5",
+      "evidence": "normalised: Local interconnect overlap of poly contact < %d in one direction (li.5) | li.5 : min. li enclosure of licon of 2 adjacent edges : 0.08um"
+    },
+    {
+      "magic": "li.6",
+      "klayout": "li.6",
+      "evidence": "normalised: Local interconnect minimum area < %a (li.6) | li.6 : min. li area : 0.0561um\u00b2"
+    },
+    {
+      "magic": "met1.1",
+      "klayout": "m1.1",
+      "evidence": "normalised: Metal1 width < %d (met1.1) | m1.1 : min. m1 width : 0.14um"
+    },
+    {
+      "magic": "met1.2",
+      "klayout": "m1.2",
+      "evidence": "normalised: Metal1 spacing < %d (met1.2) | m1.2 : min. m1 spacing : 0.14um"
+    },
+    {
+      "magic": "met1.4",
+      "klayout": "m1.4",
+      "evidence": "normalised: Metal1 overlap of local interconnect contact < %d (met1.4) | m1.4 : mcon periphery must be enclosed by m1"
+    },
+    {
+      "magic": "met1.5",
+      "klayout": "m1.5",
+      "evidence": "normalised: Metal1 overlap of local interconnect contact < %d in one direction (met1.5) | m1.5 : min. m1 enclosure of mcon of 2 adjacent edges : 0.06um"
+    },
+    {
+      "magic": "met1.6",
+      "klayout": "m1.6",
+      "evidence": "normalised: Metal1 minimum area < %a (met1.6) | m1.6 : min. m1 area : 0.083um\u00b2"
+    },
+    {
+      "magic": "met1.7",
+      "klayout": "m1.7",
+      "evidence": "normalised: Min area of metal1 holes > 0.14um^2 (met1.7) | m1.7 : min. m1 with holes area : 0.14um\u00b2"
+    },
+    {
+      "magic": "met2.1",
+      "klayout": "m2.1",
+      "evidence": "normalised: Metal2 width < %d (met2.1) | m2.1 : min. m2 width : 0.14um"
+    },
+    {
+      "magic": "met2.2",
+      "klayout": "m2.2",
+      "evidence": "normalised: Metal2 spacing < %d (met2.2) | m2.2 : min. m2 spacing : 0.14um"
+    },
+    {
+      "magic": "met2.6",
+      "klayout": "m2.6",
+      "evidence": "normalised: Metal2 minimum area < %a (met2.6) | m2.6 : min. m2 area : 0.0676um\u00b2"
+    },
+    {
+      "magic": "met2.7",
+      "klayout": "m2.7",
+      "evidence": "normalised: Min area of metal2 holes > 0.14um^2 (met2.7) | m2.7 : min. m2 holes area : 0.14um\u00b2"
+    },
+    {
+      "magic": "met3.1",
+      "klayout": "m3.1",
+      "evidence": "normalised: Metal3 width < %d (met3.1) | m3.1 : min. m3 width : 0.3um"
+    },
+    {
+      "magic": "met3.2",
+      "klayout": "m3.2",
+      "evidence": "normalised: Metal3 spacing < %d (met3.2) | m3.2 : min. m3 spacing : 0.3um"
+    },
+    {
+      "magic": "met3.4",
+      "klayout": "m3.4",
+      "evidence": "normalised: Metal3 overlap of via2 < %d (met3.4) | m3.4 : min. m3 enclosure of via2 : 0.065um"
+    },
+    {
+      "magic": "met4.1",
+      "klayout": "m4.1",
+      "evidence": "normalised: Metal4 width < %d (met4.1) | m4.1 : min. m4 width : 0.3um"
+    },
+    {
+      "magic": "met4.2",
+      "klayout": "m4.2",
+      "evidence": "normalised: Metal4 spacing < %d (met4.2) | m4.2 : min. m4 spacing : 0.3um"
+    },
+    {
+      "magic": "met4.4a",
+      "klayout": "m4.4a",
+      "evidence": "normalised: Metal4 minimum area < %a (met4.4a) | m4.4a : min. m4 area : 0.240um\u00b2"
+    },
+    {
+      "magic": "met5.1",
+      "klayout": "m5.1",
+      "evidence": "normalised: Metal5 width < %d (met5.1) | m5.1 : min. m5 width : 1.6um"
+    },
+    {
+      "magic": "met5.2",
+      "klayout": "m5.2",
+      "evidence": "normalised: Metal5 spacing < %d (met5.2) | m5.2 : min. m5 spacing : 1.6um"
+    },
+    {
+      "magic": "met5.4",
+      "klayout": "m5.4",
+      "evidence": "normalised: Metal5 minimum area < %a (met5.4) | m5.4 : min. m5 area : 4.0um\u00b2"
+    },
+    {
+      "magic": "nwell.1",
+      "klayout": "nwell.1",
+      "evidence": "normalised: N-well width < %d (nwell.1) | nwell.1 : min. nwell width : 0.84um"
+    },
+    {
+      "magic": "nwell.2a",
+      "klayout": "nwell.2a",
+      "evidence": "normalised: N-well spacing < %d (nwell.2a) | nwell.2a : min. nwell spacing (merged if less) : 1.27um"
+    },
+    {
+      "magic": "poly.1a",
+      "klayout": "poly.1a",
+      "evidence": "normalised: poly width < %d (poly.1a) | poly.1a : min. poly width : 0.15um"
+    },
+    {
+      "magic": "poly.2",
+      "klayout": "poly.2",
+      "evidence": "normalised: poly spacing < %d (poly.2) | poly.2 : min. poly spacing : 0.21um"
+    },
+    {
+      "magic": "met1.4",
+      "klayout": "791_m1.4",
+      "evidence": "hand: Metal1 overlap of local interconnect contact < %d (met1.4) | 791_m1.4 : min. m1 enclosure of mcon : 0.03um"
+    },
+    {
+      "magic": "diff/tap.1",
+      "klayout": "difftap.1_a",
+      "evidence": "hand: Diffusion width < %d (diff/tap.1) | difftap.1_a : min. diff width in periphery : 0.15um"
+    },
+    {
+      "magic": "diff/tap.1",
+      "klayout": "difftap.1_b",
+      "evidence": "hand: Diffusion width < %d (diff/tap.1) | difftap.1_b : min. tap width across areaid:ce : 0.15um"
+    },
+    {
+      "magic": "diff/tap.1",
+      "klayout": "difftap.1_c",
+      "evidence": "hand: Diffusion width < %d (diff/tap.1) | difftap.1_c : min. tap width in periphery : 0.15um"
+    },
+    {
+      "magic": "licon.1",
+      "klayout": "licon.1_a/b",
+      "evidence": "hand: N-diffusion contact width < %d (licon.1) | licon.1_a/b : minimum/maximum width of licon : 0.17um"
+    },
+    {
+      "magic": "mcon.1",
+      "klayout": "ct.1_a",
+      "evidence": "hand: mcon.width < %d (mcon.1) | ct.1_a : minimum width of mcon : 0.17um"
+    },
+    {
+      "magic": "mcon.1",
+      "klayout": "ct.1_a/b",
+      "evidence": "hand: mcon.width < %d (mcon.1) | ct.1_a/b : minimum/maximum width of mcon : 0.17um"
+    },
+    {
+      "magic": "mcon.2",
+      "klayout": "ct.2",
+      "evidence": "hand: mcon.spacing < %d (mcon.2) | ct.2 : min. mcon spacing : 0.19um"
+    },
+    {
+      "magic": "met1.3b",
+      "klayout": "m1.3ab",
+      "evidence": "hand: Metal1 > 3um spacing to unrelated m1 < %d (met1.3b) | m1.3ab : min. 3um.m1 spacing m1 : 0.28um"
+    },
+    {
+      "magic": "met2.3b",
+      "klayout": "m2.3ab",
+      "evidence": "hand: Metal2 > 3um spacing to unrelated m2 < %d (met2.3b) | m2.3ab : min. 3um.m2 spacing m2 : 0.28um"
+    },
+    {
+      "magic": "met3.3d",
+      "klayout": "m3.3cd",
+      "evidence": "hand: Metal3 > 3um spacing to unrelated m3 < %d (met3.3d) | m3.3cd : min. 3um.m3 spacing m3 : 0.4um"
+    },
+    {
+      "magic": "met4.5b",
+      "klayout": "m4.5ab",
+      "evidence": "hand: Metal4 > 3um spacing to unrelated m4 < %d (met4.5b) | m4.5ab : min. 3um.m4 spacing m4 : 0.4um"
+    },
+    {
+      "magic": "via.1a + 2 * via.4a",
+      "klayout": "via.1a_a",
+      "evidence": "hand: Via1 width < %d (via.1a + 2 * via.4a) | via.1a_a : min. width of via outside of moduleCut : 0.15um"
+    },
+    {
+      "magic": "via.2 - 2 * via.4a",
+      "klayout": "via.2",
+      "evidence": "hand: Via1 spacing < %d (via.2 - 2 * via.4a) | via.2 : min. via spacing : 0.17um"
+    },
+    {
+      "magic": "via.5a - via.4a",
+      "klayout": "via.5a",
+      "evidence": "hand: Metal1 overlap of Via1 < %d in one direction (via.5a - via.4a) | via.5a : min. m1 enclosure of 0.15um via of 2 adjacent edges : 0.085um"
+    },
+    {
+      "magic": "via2.1a + 2 * via2.4",
+      "klayout": "via2.1a_a",
+      "evidence": "hand: via2 width < %d (via2.1a + 2 * via2.4) | via2.1a_a : min. width of via2 outside of moduleCut : 0.2um"
+    },
+    {
+      "magic": "via2.2 - 2 * via2.4",
+      "klayout": "via2.2",
+      "evidence": "hand: via2 spacing < %d (via2.2 - 2 * via2.4) | via2.2 : min. via2 spacing : 0.2um"
+    },
+    {
+      "magic": "via3.1 + 2 * via3.4",
+      "klayout": "via3.1_a",
+      "evidence": "hand: via3 width < %d (via3.1 + 2 * via3.4) | via3.1_a : min. width of via3 outside of moduleCut : 0.2um"
+    },
+    {
+      "magic": "via3.2 - 2 * via3.4",
+      "klayout": "via3.2",
+      "evidence": "hand: via3 spacing < %d (via3.2 - 2 * via3.4) | via3.2 : min. via3 spacing : 0.2um"
+    },
+    {
+      "magic": "via3.5 - via3.4",
+      "klayout": "via3.5",
+      "evidence": "hand: Metal3 overlap of via3 in one direction < %d (via3.5 - via3.4) | via3.5 : min. m3 enclosure of via3 of 2 adjacent edges : 0.09um"
+    },
+    {
+      "magic": "via4.1 + 2 * via4.4",
+      "klayout": "via4.1_a",
+      "evidence": "hand: via4 width < %d (via4.1 + 2 * via4.4) | via4.1_a : min. width of via4 outside of moduleCut : 0.8um"
+    },
+    {
+      "magic": "via4.2 - 2 * via4.4",
+      "klayout": "via4.2",
+      "evidence": "hand: via4 spacing < %d (via4.2 - 2 * via4.4) | via4.2 : min. via4 spacing : 0.8um"
+    },
+    {
+      "magic": "met2.5 - met2.4",
+      "klayout": "m2.5",
+      "evidence": "hand: Metal2 overlap of Via1 < %d in one direction (met2.5 - met2.4) | m2.5 : min. m2 enclosure of via of 2 adjacent edges : 0.085um"
+    },
+    {
+      "magic": "met4.3 - via3.4",
+      "klayout": "m4.3",
+      "evidence": "hand: Metal4 overlap of via3 < %d (met4.3 - via3.4) | m4.3 : min. m4 enclosure of via3 : 0.065um"
+    },
+    {
+      "magic": "met5.3 - via4.4",
+      "klayout": "m5.3",
+      "evidence": "hand: Metal5 overlap of via4 < %d (met5.3 - via4.4) | m5.3 : min. m5 enclosure of via4 : 0.31um"
+    },
+    {
+      "magic": "capm.3",
+      "klayout": "capm.3_a",
+      "evidence": "hand: Metal3 must surround MiM cap by %d (capm.3) | capm.3_a : min. m3 enclosure of capm : 0.14um"
+    },
+    {
+      "magic": "capm.4 - via3.4",
+      "klayout": "capm.4",
+      "evidence": "hand: MiM cap must surround MiM cap contact by %d (capm.4 - via3.4) | capm.4 : min. capm enclosure of via3 : 0.14um"
+    },
+    {
+      "magic": "capm.5 - via3.4",
+      "klayout": "capm.5",
+      "evidence": "hand: MiM cap spacing to via3 < %d (capm.5 - via3.4) | capm.5 : min. capm spacing to via3 : 0.14um"
+    },
+    {
+      "magic": "cap2m.3",
+      "klayout": "cap2m.3_a",
+      "evidence": "hand: Metal4 must surround MiM2 cap by %d (cap2m.3) | cap2m.3_a : min. m4 enclosure of cap2m : 0.14um"
+    },
+    {
+      "magic": "cap2m.4 - via4.4",
+      "klayout": "cap2m.4",
+      "evidence": "hand: MiM2 cap must surround MiM cap 2 contact by %d (cap2m.4 - via4.4) | cap2m.4 : min. cap2m enclosure of via4 : 0.14um"
+    },
+    {
+      "magic": "cap2m.5 - via4.4",
+      "klayout": "cap2m.5",
+      "evidence": "hand: MiM2 cap spacing to via4 < %d (cap2m.5 - via4.4) | cap2m.5 : min. cap2m spacing to via4 : 0.14um"
+    }
+  ],
+  "derived": {
+    "gate": [
+      "and",
+      "poly",
+      "diff"
+    ]
+  },
+  "layer_aliases": {
+    "licon1": [
+      "CONT"
+    ],
+    "li1": [
+      "LI"
+    ],
+    "via": [
+      "VIA1"
+    ],
+    "prBoundary": [
+      "prBoundary.boundary",
+      "BOUND"
+    ],
+    "poly.res": [
+      "POLYRES"
+    ]
+  },
+  "drawn_as": {
+    "mimcapcontact": "VIA3"
+  },
+  "nets": [
+    {
+      "library": "sky130_fd_sc_hd",
+      "pattern": "VPWR",
+      "kind": "power",
+      "voltage": "1.8",
+      "source": "libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hd",
+      "pattern": "VPB",
+      "kind": "power",
+      "voltage": "1.8",
+      "source": "libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hd",
+      "pattern": "KAPWR",
+      "kind": "power",
+      "voltage": "1.8",
+      "source": "libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hd",
+      "pattern": "LOWLVPWR",
+      "kind": "power",
+      "voltage": "1.8",
+      "source": "libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hd",
+      "pattern": "VPWRIN",
+      "kind": "power",
+      "voltage": "1.8",
+      "source": "libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hd",
+      "pattern": "VGND",
+      "kind": "ground",
+      "voltage": "0",
+      "source": "libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hd",
+      "pattern": "VNB",
+      "kind": "ground",
+      "voltage": "0",
+      "source": "libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hd",
+      "pattern": "VSS",
+      "kind": "ground",
+      "voltage": "0",
+      "source": "libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hvl",
+      "pattern": "VPWR",
+      "kind": "power",
+      "voltage": "3.3",
+      "source": "libs.ref/sky130_fd_sc_hvl/lib/sky130_fd_sc_hvl__tt_025C_3v30.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hvl",
+      "pattern": "VPB",
+      "kind": "power",
+      "voltage": "3.3",
+      "source": "libs.ref/sky130_fd_sc_hvl/lib/sky130_fd_sc_hvl__tt_025C_3v30.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hvl",
+      "pattern": "LOWHVPWR",
+      "kind": "power",
+      "voltage": "3.3",
+      "source": "libs.ref/sky130_fd_sc_hvl/lib/sky130_fd_sc_hvl__tt_025C_3v30.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hvl",
+      "pattern": "VGND",
+      "kind": "ground",
+      "voltage": "0",
+      "source": "libs.ref/sky130_fd_sc_hvl/lib/sky130_fd_sc_hvl__tt_025C_3v30.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "sky130_fd_sc_hvl",
+      "pattern": "VNB",
+      "kind": "ground",
+      "voltage": "0",
+      "source": "libs.ref/sky130_fd_sc_hvl/lib/sky130_fd_sc_hvl__tt_025C_3v30.lib: voltage_map and pg_type"
+    }
+  ],
+  "device_ratings": [
+    {
+      "spice_name": "sky130_fd_pr__nfet_01v8",
+      "v_gate_max": "1.8",
+      "v_ds_max": "1.8",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_01v8.pm3.spice: the voltage tag `01v8` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__nfet_01v8_lvt",
+      "v_gate_max": "1.8",
+      "v_ds_max": "1.8",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_01v8_lvt.pm3.spice: the voltage tag `01v8` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__nfet_03v3_nvt",
+      "v_gate_max": "3.3",
+      "v_ds_max": "3.3",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_03v3_nvt.pm3.spice: the voltage tag `03v3` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__nfet_05v0_nvt",
+      "v_gate_max": "5",
+      "v_ds_max": "5",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_05v0_nvt.pm3.spice: the voltage tag `05v0` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__nfet_20v0",
+      "v_gate_max": null,
+      "v_ds_max": "20",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_20v0__subcircuit.pm3.spice: the voltage tag `20v0` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__nfet_20v0_iso",
+      "v_gate_max": null,
+      "v_ds_max": "20",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_20v0_iso__subcircuit.pm3.spice: the voltage tag `20v0` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__nfet_20v0_nvt",
+      "v_gate_max": null,
+      "v_ds_max": "20",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_20v0_nvt__subcircuit.pm3.spice: the voltage tag `20v0` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__nfet_20v0_nvt_iso",
+      "v_gate_max": null,
+      "v_ds_max": "20",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_20v0_nvt_iso__subcircuit.pm3.spice: the voltage tag `20v0` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__nfet_20v0_reverse_iso",
+      "v_gate_max": null,
+      "v_ds_max": "20",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_20v0_reverse_iso__subcircuit.pm3.spice: the voltage tag `20v0` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__nfet_20v0_zvt",
+      "v_gate_max": null,
+      "v_ds_max": "20",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_20v0_zvt__subcircuit.pm3.spice: the voltage tag `20v0` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__nfet_g5v0d10v5",
+      "v_gate_max": "5",
+      "v_ds_max": "10.5",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_g5v0d10v5.pm3.spice: the voltage tag `g5v0d10v5` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__nfet_g5v0d16v0",
+      "v_gate_max": "5",
+      "v_ds_max": "16",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__nfet_g5v0d16v0.pm3.spice: the voltage tag `g5v0d16v0` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__pfet_01v8",
+      "v_gate_max": "1.8",
+      "v_ds_max": "1.8",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__pfet_01v8.pm3.spice: the voltage tag `01v8` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__pfet_01v8_hvt",
+      "v_gate_max": "1.8",
+      "v_ds_max": "1.8",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__pfet_01v8_hvt.pm3.spice: the voltage tag `01v8` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__pfet_01v8_lvt",
+      "v_gate_max": "1.8",
+      "v_ds_max": "1.8",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__pfet_01v8_lvt.pm3.spice: the voltage tag `01v8` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__pfet_01v8_mvt",
+      "v_gate_max": "1.8",
+      "v_ds_max": "1.8",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__pfet_01v8_mvt.pm3.spice: the voltage tag `01v8` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__pfet_20v0",
+      "v_gate_max": null,
+      "v_ds_max": "20",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__pfet_20v0__subcircuit.pm3.spice: the voltage tag `20v0` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__pfet_g5v0d10v5",
+      "v_gate_max": "5",
+      "v_ds_max": "10.5",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__pfet_g5v0d10v5.pm3.spice: the voltage tag `g5v0d10v5` in the model name"
+    },
+    {
+      "spice_name": "sky130_fd_pr__pfet_g5v0d16v0",
+      "v_gate_max": "5",
+      "v_ds_max": "16",
+      "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__pfet_g5v0d16v0.pm3.spice: the voltage tag `g5v0d16v0` in the model name"
+    }
+  ]
+}

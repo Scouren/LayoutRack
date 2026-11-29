@@ -1,0 +1,81 @@
+name: Release
+
+# A tag v* builds the command for every target and the Python package for
+# Linux x86-64, and publishes them as a GitHub release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64-linux-gnu.2.28, aarch64-linux-gnu.2.28, x86_64-macos, aarch64-macos, x86_64-windows-gnu]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@9383ce2bf08796b65508822f5982f49151badc4e # main
+
+      # Zig cross-compiles every target from one Linux runner.
+      - name: Build the command
+        run: nix develop --command zig build -j2 -Doptimize=ReleaseSafe -Dtarget=${{ matrix.target }} --prefix out
+
+      - name: Pack
+        run: |
+          name=layoutrack-${{ github.ref_name }}-${{ matrix.target }}
+          mkdir -p dist && cp -r out "$name" && cp README.md LICENSE "$name"/
+          tar -czf "dist/$name.tar.gz" "$name"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-${{ matrix.target }}
+          path: dist/*.tar.gz
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@9383ce2bf08796b65508822f5982f49151badc4e # main
+
+      # The package directory to put on PYTHONPATH: python/layoutrack with its extension.
+      - name: Build the Python package
+        run: |
+          nix develop --command zig build py -j2 -Doptimize=ReleaseSafe
+          name=layoutrack-python-${{ github.ref_name }}-x86_64-linux
+          mkdir -p dist "$name" && cp -r python/layoutrack "$name"/ && cp README.md LICENSE "$name"/
+          find "$name" -name __pycache__ -prune -exec rm -rf {} +
+          tar -czf "dist/$name.tar.gz" "$name"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python
+          path: dist/*.tar.gz
+
+  release:
+    needs: [build, python]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/*.tar.gz --repo "${{ github.repository }}" --title "${{ github.ref_name }}" --generate-notes

@@ -1,0 +1,3 @@
+#!tvf
+# Sandbox: reading a file outside the roots is refused.
+source /etc/passwd

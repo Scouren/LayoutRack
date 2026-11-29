@@ -1,0 +1,206 @@
+{
+  "name": "gf180mcuD",
+  "aliases": [
+    "gf180mcu",
+    "gf180",
+    "gf180mcud"
+  ],
+  "probes": [
+    "{root}/{name}"
+  ],
+  "grid_nm": 5,
+  "decks": {
+    "magic": {
+      "rc": "libs.tech/magic/gf180mcuD.magicrc"
+    },
+    "drc": {
+      "magic": "libs.tech/magic/gf180mcuD.tech",
+      "klayout": "libs.tech/klayout/drc/run_drc.py"
+    },
+    "lvs": {
+      "netgen": "libs.tech/netgen/gf180mcuD_setup.tcl",
+      "klayout": "libs.tech/klayout/lvs/run_lvs.py"
+    },
+    "pex": {
+      "magic": "libs.tech/magic/gf180mcuD.magicrc"
+    },
+    "antenna": {
+      "klayout": "libs.tech/klayout/drc/rule_decks/antenna.drc"
+    },
+    "density": {
+      "klayout": "libs.tech/klayout/drc/rule_decks/density.drc"
+    }
+  },
+  "lef": "libs.ref/gf180mcu_fd_sc_mcu7t5v0/techlef/gf180mcu_fd_sc_mcu7t5v0__nom.tlef",
+  "lyp": "libs.tech/klayout/tech/gf180mcu.lyp",
+  "cifoutput": "libs.tech/magic/gf180mcuD.tech",
+  "rules_sources": [
+    [
+      "magic",
+      "libs.tech/magic/gf180mcuD.tech",
+      "libs.tech/magic/gf180mcuD.magicrc"
+    ]
+  ],
+  "layer_aliases": {
+    "Contact": [
+      "CON",
+      "CONT"
+    ],
+    "COMP": [
+      "DIFF"
+    ],
+    "Poly2": [
+      "POLY"
+    ],
+    "LVPWELL": [
+      "PWELL"
+    ],
+    "Resistor": [
+      "HRES"
+    ],
+    "FuseTop": [
+      "CAPM"
+    ],
+    "PR_bndry": [
+      "PRBNDRY"
+    ],
+    "Metal1": [
+      "MET1"
+    ],
+    "Metal2": [
+      "MET2"
+    ],
+    "Metal3": [
+      "MET3"
+    ],
+    "Metal4": [
+      "MET4"
+    ],
+    "Metal5": [
+      "MET5"
+    ]
+  },
+  "roles": {
+    "diff": "COMP",
+    "tap": "tap",
+    "poly": "Poly2",
+    "nwell": "Nwell",
+    "pwell": "LVPWELL",
+    "dnwell": "DNWELL",
+    "contact": "Contact",
+    "nimplant": "Nplus",
+    "pimplant": "Pplus",
+    "hvi": "Dualgate",
+    "poly_res": "Resistor",
+    "mim_bottom": "Metal4",
+    "mim_top": "FuseTop",
+    "mim_cut": "mimcc",
+    "varactor": "nvaractor",
+    "boundary": "PR_bndry",
+    "gate": "gate",
+    "diff_contact": ["ndiffc", "pdiffc"],
+    "tap_contact": ["nsubdiffcont", "psubdiffcont"],
+    "poly_contact": ["polycontact"]
+  },
+  "derived": {
+    "tap": [
+      "or",
+      "nsubdiff",
+      "psubdiff"
+    ],
+    "gate": [
+      "and",
+      "Poly2",
+      "COMP"
+    ]
+  },
+  "drawn_as": {
+    "mimcapcontact": "VIA4"
+  },
+  "nets": [
+    {
+      "library": "gf180mcu_fd_sc_mcu7t5v0",
+      "pattern": "VDD",
+      "kind": "power",
+      "voltage": "5",
+      "source": "libs.ref/gf180mcu_fd_sc_mcu7t5v0/lib/gf180mcu_fd_sc_mcu7t5v0__tt_025C_5v00.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "gf180mcu_fd_sc_mcu7t5v0",
+      "pattern": "VNW",
+      "kind": "power",
+      "voltage": "5",
+      "source": "libs.ref/gf180mcu_fd_sc_mcu7t5v0/lib/gf180mcu_fd_sc_mcu7t5v0__tt_025C_5v00.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "gf180mcu_fd_sc_mcu7t5v0",
+      "pattern": "VSS",
+      "kind": "ground",
+      "voltage": "0",
+      "source": "libs.ref/gf180mcu_fd_sc_mcu7t5v0/lib/gf180mcu_fd_sc_mcu7t5v0__tt_025C_5v00.lib: voltage_map and pg_type"
+    },
+    {
+      "library": "gf180mcu_fd_sc_mcu7t5v0",
+      "pattern": "VPW",
+      "kind": "ground",
+      "voltage": "0",
+      "source": "libs.ref/gf180mcu_fd_sc_mcu7t5v0/lib/gf180mcu_fd_sc_mcu7t5v0__tt_025C_5v00.lib: voltage_map and pg_type"
+    }
+  ],
+  "device_ratings": [
+    {
+      "spice_name": "nfet_03v3",
+      "v_gate_max": "3.3",
+      "v_ds_max": "3.3",
+      "source": "libs.tech/ngspice/sm141064.ngspice: voltage tag `03v3` in the model name"
+    },
+    {
+      "spice_name": "pfet_03v3",
+      "v_gate_max": "3.3",
+      "v_ds_max": "3.3",
+      "source": "libs.tech/ngspice/sm141064.ngspice: voltage tag `03v3` in the model name"
+    },
+    {
+      "spice_name": "nfet_05v0",
+      "v_gate_max": "5",
+      "v_ds_max": "5",
+      "source": "libs.tech/ngspice/sm141064.ngspice: voltage tag `05v0` in the model name"
+    },
+    {
+      "spice_name": "pfet_05v0",
+      "v_gate_max": "5",
+      "v_ds_max": "5",
+      "source": "libs.tech/ngspice/sm141064.ngspice: voltage tag `05v0` in the model name"
+    },
+    {
+      "spice_name": "nfet_06v0",
+      "v_gate_max": "6",
+      "v_ds_max": "6",
+      "source": "libs.tech/ngspice/sm141064.ngspice: voltage tag `06v0` in the model name"
+    },
+    {
+      "spice_name": "pfet_06v0",
+      "v_gate_max": "6",
+      "v_ds_max": "6",
+      "source": "libs.tech/ngspice/sm141064.ngspice: voltage tag `06v0` in the model name"
+    },
+    {
+      "spice_name": "nfet_06v0_nvt",
+      "v_gate_max": "6",
+      "v_ds_max": "6",
+      "source": "libs.tech/ngspice/sm141064.ngspice: voltage tag `06v0` in the model name"
+    },
+    {
+      "spice_name": "nfet_10v0_asym",
+      "v_gate_max": null,
+      "v_ds_max": "10",
+      "source": "libs.tech/ngspice/design.ngspice: voltage tag `10v0` in the subcircuit name"
+    },
+    {
+      "spice_name": "pfet_10v0_asym",
+      "v_gate_max": null,
+      "v_ds_max": "10",
+      "source": "libs.tech/ngspice/design.ngspice: voltage tag `10v0` in the subcircuit name"
+    }
+  ]
+}

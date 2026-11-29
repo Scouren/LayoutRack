@@ -1,0 +1,11 @@
+.{
+    .name = .layoutrack,
+    .version = "0.0.0",
+    .fingerprint = 0xe6863c119498ccb0,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{
+        // The deck interpreters (sandboxed mruby and Tcl), module `exec`.
+        .exec = .{ .path = "exec" },
+    },
+    .paths = .{ "build.zig", "build.zig.zon", "src", "lint", "python", "exec" },
+}

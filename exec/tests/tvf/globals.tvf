@@ -1,0 +1,15 @@
+#!tvf
+# The global-variable table: set here, read by globals_child.tvf, which an INCLUDE names.
+tvf::set_disclaimer ""
+set local_only 1
+tvf::LAYOUT PATH "none.gds"
+tvf::LAYOUT PRIMARY "top"
+tvf::LAYOUT SYSTEM GDSII
+tvf::DRC RESULTS DATABASE "globals.rdb" ASCII
+tvf::LAYER met1 31
+tvf::set_global_variable width 0.14
+tvf::set_global_variable rules met1 W 1
+tvf::set_global_variable "rules(met1, S)" 0
+tvf::INCLUDE globals_child.tvf
+tvf::set_global_variable after_include yes
+tvf::// main sees [tvf::get_global_variable rules met1 S] [tvf::exists_global_variable nope]

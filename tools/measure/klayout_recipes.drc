@@ -1,0 +1,157 @@
+# Phase 2 prep: a KLayout recipe for each Magic DRC construct sky130A.tech uses, on
+# recipe_fixtures.py's cases. Category = "<construct>.<recipe>"; docs/dev/klayout-recipes.md
+# pairs each with the Magic rule it stands for.
+#   klayout -b -r klayout_recipes.drc -rd input=recipes.gds -rd report=out.lyrdb
+# Flat, so every marker is in the top cell's frame (the reader assumes it).
+source($input, "top")
+report("recipes", $report)
+flat
+
+m1 = input(68, 20)
+mcon = input(67, 44)
+li = input(67, 20)
+via2 = input(69, 44)
+m3 = input(70, 20)
+capm = input(89, 44)
+nwell = input(64, 20)
+diff = input(65, 20)
+tap = input(65, 44)
+poly = input(66, 20)
+cont = input(66, 44)
+nsdm = input(93, 44)
+psdm = input(94, 20)
+rdl = input(74, 20)
+glass = input(76, 20)
+
+# --- Magic types, composed from GDS the way sky130A.tech's cifinput does (where it matters)
+mcont = mcon.sized(0.095).sized(-0.095).sized(-0.085).sized(0.085) | mcon  # `layer mcon`: arrays merge
+m3cb = via2.sized(0.04)                                                       # `templayer m3cbase`
+m3c = m3cb.sized(0.06).sized(-0.06).sized(-0.14).sized(0.14) | m3cb           # `layer m3c` (= via2)
+mimcap = m3 & capm                                                            # `layer mimcap MET3 and CAPM`
+ndiff = diff & nsdm - poly - nwell - psdm
+pdiff = diff & psdm & nwell - poly - nsdm
+nsd = tap & nsdm - poly - psdm
+psd = tap & psdm - poly - nsdm
+var = poly & tap & nsdm & nwell
+polynonfet = poly - diff - tap                                                # allpolynonfet
+gate = diff & poly & nsdm - psdm                                              # nfet
+
+# --- width: met1.1, `width *m1,rm1 140`
+m1.width(0.14, euclidian).output("width.euclid")
+m1.width(0.14, euclidian, angle_limit(45)).output("width.a45")
+m1.width(0.14, euclidian, angle_limit(45), without_touching_corners).output("width.a45_ntc")
+m1.width(0.14, square, angle_limit(45)).output("width.square_a45")
+
+# --- spacing touching_ok: met1.2, `spacing allm1,m1fill allm1,*obsm1,m1fill 140 touching_ok`
+m1.space(0.14, euclidian).output("space.shielded")
+m1.space(0.14, euclidian, transparent).output("space.transparent")
+m1.space(0.14, euclidian, transparent, without_touching_corners).output("space.transparent_ntc")
+m1.space(0.14, square, transparent).output("space.square")
+
+# --- spacing touching_illegal: capm.8, `spacing via2 *mimcap 100 touching_illegal`
+m3c.separation(mimcap, 0.1, euclidian).output("illegal.sep")
+m3c.separation(mimcap, 0.1, euclidian).output("illegal.sep_and")
+(m3c & mimcap).output("illegal.sep_and")
+m3c.separation(mimcap, 0.1, square).output("illegal.square_and")
+(m3c & mimcap).output("illegal.square_and")
+
+# --- spacing surround_ok: capm.11, `spacing *mimcap *metal3/m3 500 surround_ok`
+m3.not_interacting(capm).separation(mimcap, 0.5, euclidian).output("sok.deck")  # sky130A_mr.drc's form
+exposed = mimcap.edges - mimcap.edges.inside_part(m3)      # capm edges with no met3 beyond them
+exposed.separation(m3.edges, 0.5, euclidian).output("sok.exposed")
+# Magic also checks the first 500 of the capm edge that follows an exposed edge (clockwise),
+# whatever met3 lies beyond it, the capm's own plate included.
+(mimcap.edges.inside_part(m3).start_segments(0.5).interacting(exposed).extended_out(0.5) & m3).output("sok.exposed")
+exposed.separation(m3.edges, 0.5, square).output("sok.exposed_square")
+(mimcap.edges.inside_part(m3).start_segments(0.5).interacting(exposed).extended_out(0.5) & m3).output("sok.exposed_square")
+
+# --- spacing corner_ok: poly.5, `spacing allpolynonfet,polyfill *nsd 55 corner_ok var,varhvt,corenvar`
+polynonfet.separation(nsd, 0.055, euclidian).output("cok.sep")
+polynonfet.separation(nsd, 0.055, euclidian, without_touching_corners).output("cok.sep_ntc")
+polynonfet.separation(nsd, 0.055, euclidian).not_interacting(var).output("cok.sep_novar")
+polynonfet.separation(nsd, 0.055, square).not_interacting(var).output("cok.square_novar")
+
+# --- surround absence_illegal: met1.4, `surround mcon/m1 *met1 30 absence_illegal`
+m1.enclosing(mcont, 0.03, euclidian).output("sur.enc")
+(mcont - m1).output("sur.enc")
+m1.enclosing(mcont, 0.03, square).output("sur.enc_square")
+(mcont - m1).output("sur.enc_square")
+
+# --- surround directional: met1.5, `surround mcon/m1 *met1 60 directional`
+mcont.enclosed(m1, 0.06, projection, one_side_allowed, two_opposite_sides_allowed).output("dir.rect")
+# sky130A_mr.drc's m1.5 form: cut edges short of 60 that meet another such edge at a corner
+short = m1.enclosing(mcont, 0.06, projection).second_edges
+mcont.interacting(short.width(angle_limit(100.0), 1.dbu).polygons(1.dbu)).output("dir.corner")
+
+# --- surround absence_ok: rdl.3, `surround glass metrdl 10750 absence_ok`
+rdl.enclosing(glass, 10.75, euclidian).output("aok.enc")
+(glass.interacting(rdl) - rdl).output("aok.enc")
+
+# --- overhang: poly.8, `overhang *poly allfetsstd,allfetsspecial 130`
+gate_ends = gate.edges - (diff - poly).edges                # gate edges that do not face source/drain
+(gate_ends.extended_out(0.13) - poly).output("ovh.ext")
+
+# --- extend: diff/tap.4, `extend *psd *ndiff 290`
+((psd.edges & ndiff.edges).extended_in(0.29) - psd).output("ext.in")
+
+# --- edge4way, cornerDist 0: diff/tap.5, `edge4way (*pdiff)/a (*nsd)/a 400 ~(*pdiff)/a 0 0`
+((nsd.edges & pdiff.edges).extended_in(0.4) & pdiff).output("e4.in")
+
+# --- edge4way with corner extension: psd.5b,
+#     `edge4way (*psd)/a ~(*ndiff,*psd)/a 125 ~(*ndiff)/a (*ndiff)/a 125`
+butt = psd.edges & ndiff.edges                            # psd edges against ndiff
+free = psd.edges - ndiff.edges                            # psd edges against anything else
+((free.extended_out(0.125) & ndiff) +
+ ((butt.extended(0.125, 0.125, 0.125, 0) - butt.extended_out(0.125)) & ndiff)).output("e4c.edge")
+
+# --- area: met1.6, `area allm1,*obsm1 83000 140`
+m1.with_area(nil, 0.083).output("area.with")
+# Magic does not join shapes that touch at one corner; Region#merged(min_coherence = true) does the same
+DRC::DRCLayer::new(self, m1.data.merged(true, 0)).raw.with_area(nil, 0.083).output("area.coherent")
+
+# --- angles: x.3a, `angles allm1,m1fill 45`; x.2, `angles *locali,rli 90`
+m1.edges.without_angle(0).without_angle(90).without_angle(45).without_angle(-45).output("ang.x3a")
+li.edges.without_angle(0).without_angle(90).output("ang.x2")
+
+# --- widespacing: met1.3b, `widespacing allm1 3005 allm1,*obsm1,m1fill 280 touching_ok`
+wide = m1.sized(-1.502).sized(1.502) & m1                  # width >= 3005 on the 5 nm grid
+# separation finds nothing between overlapping layers, so the other side is m1 - wide, and
+# without_touching_edges drops the zero-distance pairs where wide and m1 - wide abut
+wide.separation(m1 - wide, 0.28, euclidian, without_touching_edges).output("wsp.sep")
+wide.separation(m1 - wide, 0.28, square, without_touching_edges).output("wsp.square")
+
+# --- cifspacing: met1.3a, `cifspacing m1_large_halo m1_large_halo 280 touching_ok`
+#     cifoutput style drc: m1_huge = allm1 shrink 1500 grow 1500;
+#     m1_large_halo = m1_huge grow 280, and-not m1_huge, and allm1
+huge = m1.sized(-1.5).sized(1.5)
+halo = (huge.sized(0.28) - huge) & m1
+halo.space(0.28, euclidian, transparent).output("csp.space")
+halo.space(0.28, square, transparent).output("csp.square")
+
+# --- cifmaxwidth 0 bend_illegal: met1.7 (m1_hole_empty) and licon.16 (tap_missing_licon)
+m1.holes.with_area(nil, 0.14).output("cmw.holes")
+tap.not_interacting(cont & li & tap).output("cmw2.tap")   # what licon.16's message says
+# what Magic computes: tap_missing_licon = (allnactivetap,allpactivetap) and-not tap_with_licon, and
+# tap_with_licon = `bloat-all allnactivetap nsd,mvnsd` (+ p side) covers every *nsd/*psd tap, so
+# only the tap types outside nsd/psd remain: var, varhvt, mvvar (and corenvar, corepvar under COREID)
+var.output("cmw2.var")
+
+# --- exact_overlap: `exact_overlap mcon/li`
+mcon.raw.not_in(mcon.merged).output("xov.raw")
+# Magic compares tiles of different cells, each tile composed in its own cell (`layer mcon`):
+# compose per cell instance, then flag tiles that are not a whole merged region.
+ly = source.layout
+tiles = RBA::Region::new
+by_inst = Hash.new { |h, k| h[k] = RBA::Region::new }
+it = RBA::RecursiveShapeIterator::new(ly, source.cell_obj, ly.find_layer(67, 44))
+until it.at_end?
+  by_inst[[it.cell_index, it.itrans.to_s]].insert(it.shape.polygon.transformed(it.itrans)) if it.shape.is_box? || it.shape.is_polygon?
+  it.next
+end
+by_inst.each_value { |r| tiles.insert((r.sized(95).sized(-95).sized(-85).sized(85) | r).merged) }  # dbu = 1 nm
+tiles.merged_semantics = false
+DRC::DRCLayer::new(self, tiles.not_in(tiles.merged)).output("xov.cells")
+
+# --- rect_only: capm.7, `rect_only *mimcap`
+mimcap.non_rectangles.output("rect.nonrect")
+mimcap.corners(1.0 .. 180.0).output("rect.concave")

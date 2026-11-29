@@ -1,0 +1,30 @@
+#!tvf
+# Rule checks built in procs, with branches in the body and a layer local to the check.
+tvf::set_disclaimer ""
+tvf::LAYER poly 66
+tvf::LAYER diff 65
+tvf::LAYER cont 67
+proc space {layer value {near ""}} {
+    tvf::RULECHECK $layer.S {
+        tvf::@ "$layer spacing < $value"
+        if {$near eq ""} {
+            tvf::OUTLAYER "EXT $layer < $value"
+        } else {
+            tvf::SETLAYER close = $layer INTERACT $near
+            tvf::OUTLAYER "EXT close < $value"
+        }
+    }
+}
+proc rules {args} {
+    foreach {layer value} $args { space $layer $value }
+}
+proc count {var} {
+    upvar 1 $var n
+    incr n
+}
+set n 0
+rules poly 0.21 diff 0.27
+count n
+space cont 0.17 poly
+count n
+tvf::// $n rule procs called

@@ -1,0 +1,5951 @@
+{
+ "cut_ids": [
+  "MCON",
+  "VIA1",
+  "VIA2",
+  "VIA3"
+ ],
+ "lookups": [
+  [
+   "capm.1",
+   ""
+  ],
+  [
+   "capm.3",
+   ""
+  ],
+  [
+   "capm.4 - via3.4",
+   ""
+  ],
+  [
+   "diff/tap.10",
+   ""
+  ],
+  [
+   "diff/tap.2",
+   "allfetsstd"
+  ],
+  [
+   "diff/tap.3",
+   ""
+  ],
+  [
+   "diff/tap.4",
+   ""
+  ],
+  [
+   "diff/tap.8",
+   ""
+  ],
+  [
+   "diff/tap.9",
+   "*ndiff"
+  ],
+  [
+   "dnwell.2",
+   ""
+  ],
+  [
+   "li.1",
+   ""
+  ],
+  [
+   "li.5",
+   ""
+  ],
+  [
+   "li.6",
+   ""
+  ],
+  [
+   "li.6",
+   "allli,*obsli,coreli"
+  ],
+  [
+   "licon.1",
+   ""
+  ],
+  [
+   "licon.10",
+   "nsc"
+  ],
+  [
+   "licon.11",
+   "nfet,nfetlvt"
+  ],
+  [
+   "licon.14",
+   ""
+  ],
+  [
+   "licon.1b + 2 * li.5",
+   ""
+  ],
+  [
+   "licon.1c + li.5",
+   ""
+  ],
+  [
+   "licon.2",
+   ""
+  ],
+  [
+   "licon.5a",
+   "ndic"
+  ],
+  [
+   "licon.5b",
+   ""
+  ],
+  [
+   "licon.5c",
+   "ndic"
+  ],
+  [
+   "licon.7",
+   ""
+  ],
+  [
+   "licon.8",
+   ""
+  ],
+  [
+   "licon.8a",
+   ""
+  ],
+  [
+   "licon.9 + psdm.5a",
+   ""
+  ],
+  [
+   "met1.1",
+   ""
+  ],
+  [
+   "met1.2",
+   ""
+  ],
+  [
+   "met1.4",
+   ""
+  ],
+  [
+   "met1.5",
+   ""
+  ],
+  [
+   "met1.6",
+   ""
+  ],
+  [
+   "met2.1",
+   ""
+  ],
+  [
+   "met2.5 - met2.4",
+   ""
+  ],
+  [
+   "met2.6",
+   ""
+  ],
+  [
+   "met3.1",
+   ""
+  ],
+  [
+   "met3.4",
+   ""
+  ],
+  [
+   "met3.6",
+   ""
+  ],
+  [
+   "nwell.1",
+   ""
+  ],
+  [
+   "poly.1a",
+   ""
+  ],
+  [
+   "poly.2",
+   ""
+  ],
+  [
+   "poly.6",
+   ""
+  ],
+  [
+   "poly.8",
+   "allfetsstd"
+  ],
+  [
+   "var.1",
+   ""
+  ],
+  [
+   "var.2",
+   ""
+  ],
+  [
+   "via.5a - via.4a",
+   ""
+  ],
+  [
+   "via2.4a - via2.4",
+   ""
+  ]
+ ],
+ "note": "Frozen copy of what Secular rla (python/rla/sky130.py and its rule table) looked up and held, taken 2026-11-29 when rla switched to layoutrack.pdk; test_pdk checks role queries against these values. Secular owns the live contract (Secular/tests/test_layoutrack_contract.py).",
+ "table": {
+  "cif": {
+   "BOUND": [
+    {
+     "gds": [
+      235,
+      4
+     ],
+     "line": 733,
+     "ops": [],
+     "types": [
+      "CELLBOUND"
+     ]
+    }
+   ],
+   "CAPM": [
+    {
+     "gds": [
+      89,
+      44
+     ],
+     "line": 1355,
+     "ops": [
+      "labels mimcap"
+     ],
+     "types": [
+      "*mimcap"
+     ]
+    }
+   ],
+   "CAPM2": [
+    {
+     "gds": [
+      97,
+      44
+     ],
+     "line": 1359,
+     "ops": [
+      "labels mimcap2"
+     ],
+     "types": [
+      "*mimcap2"
+     ]
+    }
+   ],
+   "CONT": [
+    {
+     "gds": [
+      66,
+      44
+     ],
+     "line": 1068,
+     "ops": [
+      "templayer xpc_horiz xpc",
+      "shrink 1007",
+      "grow 1007"
+     ],
+     "squares": {
+      "border": 0,
+      "line": 1069,
+      "separation": 170,
+      "size": 170
+     },
+     "types": [
+      "allcont"
+     ]
+    },
+    {
+     "gds": [
+      66,
+      44
+     ],
+     "line": 1078,
+     "ops": [
+      "and-not xpc_horiz",
+      "slots 80 190 520 80 2000 350"
+     ],
+     "types": [
+      "xpc"
+     ]
+    },
+    {
+     "gds": [
+      66,
+      44
+     ],
+     "line": 1085,
+     "ops": [
+      "and xpc_horiz",
+      "slots 80 2000 350 80 190 520",
+      "templayer diffcutarea pdc,ndc,psc,nsc,mvpdc,mvndc,mvpsc,mvnsc",
+      "grow 90"
+     ],
+     "types": [
+      "xpc"
+     ]
+    }
+   ],
+   "COREID": [
+    {
+     "gds": [
+      81,
+      2
+     ],
+     "line": 920,
+     "ops": [
+      "bloat-all coreli,ppu,npd,npass,corepvar,corenvar CELLBOUND",
+      "mask-hints COREID"
+     ],
+     "types": []
+    }
+   ],
+   "DIFF": [
+    {
+     "gds": [
+      65,
+      20
+     ],
+     "line": 787,
+     "ops": [],
+     "types": [
+      "allnactivenontap",
+      "allpactivenontap",
+      "allactiveres"
+     ]
+    }
+   ],
+   "DIFFPIN": [
+    {
+     "gds": [
+      65,
+      16
+     ],
+     "line": 794,
+     "ops": [
+      "labels allnactivenontap,allpactivenontap port"
+     ],
+     "types": []
+    }
+   ],
+   "DIFFRES": [
+    {
+     "gds": [
+      65,
+      13
+     ],
+     "line": 1125,
+     "ops": [],
+     "types": [
+      "rdn",
+      "mvrdn",
+      "rdp",
+      "mvrdp"
+     ]
+    }
+   ],
+   "DIFFTXT": [
+    {
+     "gds": [
+      65,
+      6
+     ],
+     "line": 790,
+     "ops": [
+      "labels allnactivenontap,allpactivenontap noport"
+     ],
+     "types": []
+    }
+   ],
+   "DIODE": [
+    {
+     "gds": [
+      81,
+      23
+     ],
+     "line": 1142,
+     "ops": [],
+     "types": [
+      "*pdi",
+      "*ndi",
+      "*nndi",
+      "*mvpdi",
+      "*mvndi",
+      "*pdilvt",
+      "*pdihvt",
+      "*ndilvt"
+     ]
+    }
+   ],
+   "DNWELL": [
+    {
+     "gds": [
+      64,
+      18
+     ],
+     "line": 740,
+     "ops": [],
+     "types": [
+      "dnwell",
+      "npn",
+      "photo"
+     ]
+    }
+   ],
+   "ESDID": [
+    {
+     "gds": [
+      81,
+      19
+     ],
+     "line": 938,
+     "ops": [
+      "bloat-all mvnfetesd *mvndiff,*poly",
+      "bloat-all mvpfetesd *mvpdiff,*poly",
+      "grow 100",
+      "mask-hints ESDID"
+     ],
+     "types": []
+    }
+   ],
+   "FILLOBSFOM": [
+    {
+     "gds": [
+      22,
+      24
+     ],
+     "line": 1378,
+     "ops": [],
+     "types": [
+      "obsactive"
+     ]
+    }
+   ],
+   "FILLOBSM1": [
+    {
+     "gds": [
+      62,
+      24
+     ],
+     "line": 1381,
+     "ops": [],
+     "types": [
+      "fillblock",
+      "fillblock4"
+     ]
+    }
+   ],
+   "FILLOBSM2": [
+    {
+     "gds": [
+      105,
+      52
+     ],
+     "line": 1384,
+     "ops": [],
+     "types": [
+      "fillblock",
+      "fillblock4"
+     ]
+    }
+   ],
+   "FILLOBSM3": [
+    {
+     "gds": [
+      107,
+      24
+     ],
+     "line": 1387,
+     "ops": [],
+     "types": [
+      "fillblock",
+      "fillblock4"
+     ]
+    }
+   ],
+   "FILLOBSM4": [
+    {
+     "gds": [
+      112,
+      4
+     ],
+     "line": 1390,
+     "ops": [
+      "render DNWELL cwell -0.1 0.1",
+      "render NWELL nwell 0.0 0.2062",
+      "render DIFF ndiffusion 0.2062 0.12",
+      "render TAP pdiffusion 0.2062 0.12",
+      "render POLY polysilicon 0.3262 0.18",
+      "render CONT via 0.5062 0.43",
+      "render LI metal1 0.9361 0.10",
+      "render MCON via 1.0361 0.34",
+      "render MET1 metal2 1.3761 0.36",
+      "render VIA1 via 1.7361 0.27",
+      "render MET2 metal3 2.0061 0.36",
+      "render VIA2 via 2.3661 0.42",
+      "render MET3 metal4 2.7861 0.845",
+      "render VIA3 via 3.6311 0.39",
+      "render MET4 metal5 4.0211 0.845",
+      "render VIA4 via 4.8661 0.505",
+      "render MET5 metal6 5.3711 1.26",
+      "render CAPM metal8 2.4661 0.2",
+      "render CAPM2 metal9 3.7311 0.2",
+      "render RDL metal7 11.8834 4.0"
+     ],
+     "types": [
+      "fillblock",
+      "fillblock4"
+     ]
+    }
+   ],
+   "FOMFILL": [
+    {
+     "gds": [
+      23,
+      28
+     ],
+     "line": 814,
+     "ops": [
+      "labels fomfill",
+      "templayer basePSDM pdiffres,mvpdiffres",
+      "grow 15",
+      "or xhrpoly,uhrpoly,xpc",
+      "grow 110",
+      "bloat-or allpactivetap * 125 allnactivenontap 0",
+      "bloat-or allpactivenontap * 125 allnactivetap 0",
+      "templayer baseNSDM ndiffres,mvndiffres",
+      "grow 125",
+      "bloat-or allnactivetap * 125 allpactivenontap 0",
+      "bloat-or allnactivenontap * 125 allpactivetap 0",
+      "templayer extendPSDM basePSDM",
+      "bridge 380 380",
+      "and-not baseNSDM"
+     ],
+     "types": [
+      "fomfill"
+     ]
+    }
+   ],
+   "GLASS": [
+    {
+     "gds": [
+      76,
+      20
+     ],
+     "line": 1349,
+     "ops": [],
+     "types": [
+      "glass"
+     ]
+    }
+   ],
+   "HVI": [
+    {
+     "gds": [
+      75,
+      20
+     ],
+     "line": 1057,
+     "ops": [
+      "bridge 700 600",
+      "grow 345",
+      "shrink 345",
+      "mask-hints HVI"
+     ],
+     "types": [
+      "thkox_area",
+      "small_ptap_mv"
+     ]
+    }
+   ],
+   "HVNTM": [
+    {
+     "gds": [
+      125,
+      20
+     ],
+     "line": 1008,
+     "ops": [
+      "bloat-all mvnfet,mvnfetesd,mvnnfet,nnfet,*mvndiode,mvrdn,*nndiode *mvndiff",
+      "bloat-all mvvaractor *mvnsd",
+      "and-not hvntm_block",
+      "grow 185",
+      "grow 345",
+      "shrink 345",
+      "and-not hvntm_block",
+      "mask-hints HVNTM"
+     ],
+     "types": []
+    }
+   ],
+   "HVTP": [
+    {
+     "gds": [
+      78,
+      44
+     ],
+     "line": 893,
+     "ops": [
+      "grow 180",
+      "bridge 380 380",
+      "grow 185",
+      "shrink 185",
+      "close 265000",
+      "mask-hints HVTP"
+     ],
+     "types": [
+      "scpfethvt",
+      "ppu",
+      "pfethvt",
+      "varhvt",
+      "*pdiodehvt"
+     ]
+    }
+   ],
+   "HVTR": [
+    {
+     "gds": [
+      18,
+      20
+     ],
+     "line": 881,
+     "ops": [
+      "grow 180",
+      "bridge 380 380",
+      "grow 185",
+      "shrink 185",
+      "close 265000"
+     ],
+     "types": [
+      "pfetmvt"
+     ]
+    }
+   ],
+   "LDNTM": [
+    {
+     "gds": [
+      11,
+      44
+     ],
+     "line": 994,
+     "ops": [
+      "bloat-all nsonos *ndiff",
+      "grow 185",
+      "grow 345",
+      "shrink 345",
+      "templayer hvntm_block *mvpsd",
+      "grow 185"
+     ],
+     "types": []
+    }
+   ],
+   "LI": [
+    {
+     "gds": [
+      67,
+      20
+     ],
+     "line": 1149,
+     "ops": [],
+     "types": [
+      "allli"
+     ]
+    }
+   ],
+   "LIFILL": [
+    {
+     "gds": [
+      56,
+      28
+     ],
+     "line": 1164,
+     "ops": [
+      "labels lifill"
+     ],
+     "types": [
+      "lifill"
+     ]
+    }
+   ],
+   "LIPIN": [
+    {
+     "gds": [
+      67,
+      16
+     ],
+     "line": 1156,
+     "ops": [
+      "labels *locali,coreli port"
+     ],
+     "types": []
+    }
+   ],
+   "LIRES": [
+    {
+     "gds": [
+      67,
+      13
+     ],
+     "line": 1160,
+     "ops": [
+      "labels rli"
+     ],
+     "types": [
+      "rli"
+     ]
+    }
+   ],
+   "LITXT": [
+    {
+     "gds": [
+      67,
+      5
+     ],
+     "line": 1152,
+     "ops": [
+      "labels *locali,coreli noport"
+     ],
+     "types": []
+    }
+   ],
+   "LOWTAPDENSITY": [
+    {
+     "gds": [
+      81,
+      14
+     ],
+     "line": 1368,
+     "ops": [
+      "bbox top",
+      "shrink 250000"
+     ],
+     "types": []
+    }
+   ],
+   "LVID": [
+    {
+     "gds": [
+      81,
+      60
+     ],
+     "line": 860,
+     "ops": [
+      "grow 100"
+     ],
+     "types": [
+      "nnfet"
+     ]
+    }
+   ],
+   "LVTN": [
+    {
+     "gds": [
+      125,
+      44
+     ],
+     "line": 868,
+     "ops": [
+      "grow 180",
+      "bridge 380 380",
+      "grow 185",
+      "shrink 185",
+      "close 265000",
+      "mask-hints LVTN"
+     ],
+     "types": [
+      "pfetlvt",
+      "nfetlvt",
+      "mvvar",
+      "mvnnfet",
+      "nnfet",
+      "nsonos",
+      "*pdiodelvt",
+      "*ndiodelvt",
+      "*nndiode"
+     ]
+    }
+   ],
+   "MCON": [
+    {
+     "gds": [
+      67,
+      44
+     ],
+     "line": 1171,
+     "ops": [],
+     "squares": {
+      "border": 0,
+      "line": 1172,
+      "separation": 190,
+      "size": 170
+     },
+     "types": [
+      "mcon"
+     ]
+    }
+   ],
+   "MET1": [
+    {
+     "gds": [
+      68,
+      20
+     ],
+     "line": 1178,
+     "ops": [],
+     "types": [
+      "allm1"
+     ]
+    }
+   ],
+   "MET1FILL": [
+    {
+     "gds": [
+      36,
+      28
+     ],
+     "line": 1193,
+     "ops": [
+      "labels m1fill"
+     ],
+     "types": [
+      "m1fill"
+     ]
+    }
+   ],
+   "MET1PIN": [
+    {
+     "gds": [
+      68,
+      16
+     ],
+     "line": 1185,
+     "ops": [
+      "labels allm1 port"
+     ],
+     "types": []
+    }
+   ],
+   "MET1RES": [
+    {
+     "gds": [
+      68,
+      13
+     ],
+     "line": 1189,
+     "ops": [
+      "labels rm1"
+     ],
+     "types": [
+      "rm1"
+     ]
+    }
+   ],
+   "MET1TXT": [
+    {
+     "gds": [
+      68,
+      5
+     ],
+     "line": 1181,
+     "ops": [
+      "labels allm1 noport"
+     ],
+     "types": []
+    }
+   ],
+   "MET2": [
+    {
+     "gds": [
+      69,
+      20
+     ],
+     "line": 1208,
+     "ops": [],
+     "types": [
+      "allm2"
+     ]
+    }
+   ],
+   "MET2FILL": [
+    {
+     "gds": [
+      41,
+      28
+     ],
+     "line": 1223,
+     "ops": [
+      "labels m2fill"
+     ],
+     "types": [
+      "m2fill"
+     ]
+    }
+   ],
+   "MET2PIN": [
+    {
+     "gds": [
+      69,
+      16
+     ],
+     "line": 1215,
+     "ops": [
+      "labels allm2 port"
+     ],
+     "types": []
+    }
+   ],
+   "MET2RES": [
+    {
+     "gds": [
+      69,
+      13
+     ],
+     "line": 1219,
+     "ops": [
+      "labels rm2"
+     ],
+     "types": [
+      "rm2"
+     ]
+    }
+   ],
+   "MET2TXT": [
+    {
+     "gds": [
+      69,
+      5
+     ],
+     "line": 1211,
+     "ops": [
+      "labels allm2 noport"
+     ],
+     "types": []
+    }
+   ],
+   "MET3": [
+    {
+     "gds": [
+      70,
+      20
+     ],
+     "line": 1237,
+     "ops": [],
+     "types": [
+      "allm3"
+     ]
+    }
+   ],
+   "MET3FILL": [
+    {
+     "gds": [
+      34,
+      28
+     ],
+     "line": 1252,
+     "ops": [
+      "labels m3fill"
+     ],
+     "types": [
+      "m3fill"
+     ]
+    }
+   ],
+   "MET3PIN": [
+    {
+     "gds": [
+      70,
+      16
+     ],
+     "line": 1244,
+     "ops": [
+      "labels allm3 port"
+     ],
+     "types": []
+    }
+   ],
+   "MET3RES": [
+    {
+     "gds": [
+      70,
+      13
+     ],
+     "line": 1248,
+     "ops": [
+      "labels rm3"
+     ],
+     "types": [
+      "rm3"
+     ]
+    }
+   ],
+   "MET3TXT": [
+    {
+     "gds": [
+      70,
+      5
+     ],
+     "line": 1240,
+     "ops": [
+      "labels allm3 noport"
+     ],
+     "types": []
+    }
+   ],
+   "MET4": [
+    {
+     "gds": [
+      71,
+      20
+     ],
+     "line": 1267,
+     "ops": [],
+     "types": [
+      "allm4"
+     ]
+    }
+   ],
+   "MET4FILL": [
+    {
+     "gds": [
+      51,
+      28
+     ],
+     "line": 1282,
+     "ops": [
+      "labels m4fill"
+     ],
+     "types": [
+      "m4fill"
+     ]
+    }
+   ],
+   "MET4PIN": [
+    {
+     "gds": [
+      71,
+      16
+     ],
+     "line": 1274,
+     "ops": [
+      "labels allm4 port"
+     ],
+     "types": []
+    }
+   ],
+   "MET4RES": [
+    {
+     "gds": [
+      71,
+      13
+     ],
+     "line": 1278,
+     "ops": [
+      "labels rm4"
+     ],
+     "types": [
+      "rm4"
+     ]
+    }
+   ],
+   "MET4TXT": [
+    {
+     "gds": [
+      71,
+      5
+     ],
+     "line": 1270,
+     "ops": [
+      "labels allm4 noport"
+     ],
+     "types": []
+    }
+   ],
+   "MET5": [
+    {
+     "gds": [
+      72,
+      20
+     ],
+     "line": 1297,
+     "ops": [],
+     "types": [
+      "allm5",
+      "m5fill"
+     ]
+    }
+   ],
+   "MET5FILL": [
+    {
+     "gds": [
+      59,
+      28
+     ],
+     "line": 1312,
+     "ops": [
+      "labels m5fill"
+     ],
+     "types": [
+      "m5fill"
+     ]
+    }
+   ],
+   "MET5PIN": [
+    {
+     "gds": [
+      72,
+      16
+     ],
+     "line": 1304,
+     "ops": [
+      "labels allm5 port"
+     ],
+     "types": []
+    }
+   ],
+   "MET5RES": [
+    {
+     "gds": [
+      72,
+      13
+     ],
+     "line": 1308,
+     "ops": [
+      "labels rm5"
+     ],
+     "types": [
+      "rm5"
+     ]
+    }
+   ],
+   "MET5TXT": [
+    {
+     "gds": [
+      72,
+      5
+     ],
+     "line": 1300,
+     "ops": [
+      "labels allm5 noport"
+     ],
+     "types": []
+    }
+   ],
+   "NPC": [
+    {
+     "gds": [
+      95,
+      20
+     ],
+     "line": 1101,
+     "ops": [
+      "grow 100",
+      "bridge 270 270",
+      "and-not diffcutarea",
+      "bridge 270 270",
+      "grow 130",
+      "shrink 130",
+      "mask-hints NPC"
+     ],
+     "squares": {
+      "border": 0,
+      "line": 1102,
+      "separation": 170,
+      "size": 170
+     },
+     "types": [
+      "pc"
+     ]
+    },
+    {
+     "gds": [
+      95,
+      20
+     ],
+     "line": 1114,
+     "ops": [
+      "grow 95",
+      "grow 130",
+      "shrink 130"
+     ],
+     "types": [
+      "xpc",
+      "xhrpoly",
+      "uhrpoly"
+     ]
+    }
+   ],
+   "NPNID": [
+    {
+     "gds": [
+      82,
+      20
+     ],
+     "line": 949,
+     "ops": [
+      "bloat-all npn dnwell",
+      "mask-hints NPNID",
+      "templayer pnparea pnp",
+      "grow 400"
+     ],
+     "types": []
+    }
+   ],
+   "NSDM": [
+    {
+     "gds": [
+      93,
+      44
+     ],
+     "line": 849,
+     "ops": [
+      "grow 185",
+      "shrink 185",
+      "close 265000",
+      "mask-hints NSDM"
+     ],
+     "types": [
+      "baseNSDM",
+      "extendNSDM"
+     ]
+    }
+   ],
+   "NWELL": [
+    {
+     "gds": [
+      64,
+      20
+     ],
+     "line": 758,
+     "ops": [
+      "bloat-all rpw dnwell",
+      "and-not rpw,pwell"
+     ],
+     "types": [
+      "allnwell"
+     ]
+    }
+   ],
+   "PHOTO": [
+    {
+     "gds": [
+      81,
+      81
+     ],
+     "line": 963,
+     "ops": [],
+     "types": [
+      "photo"
+     ]
+    }
+   ],
+   "PI1": [
+    {
+     "line": 1331,
+     "ops": [
+      "and padl,glass"
+     ],
+     "types": [
+      "*metrdl"
+     ]
+    }
+   ],
+   "PI2": [
+    {
+     "line": 1340,
+     "ops": [
+      "shrink 50000",
+      "grow 25000"
+     ],
+     "types": [
+      "*metrdl"
+     ]
+    }
+   ],
+   "PNPID": [
+    {
+     "gds": [
+      82,
+      44
+     ],
+     "line": 957,
+     "ops": [
+      "bloat-all pnparea *psd",
+      "or pnparea",
+      "mask-hints PNPID"
+     ],
+     "types": []
+    }
+   ],
+   "POLY": [
+    {
+     "gds": [
+      66,
+      20
+     ],
+     "line": 1023,
+     "ops": [],
+     "types": [
+      "allpoly"
+     ]
+    }
+   ],
+   "POLYFILL": [
+    {
+     "gds": [
+      28,
+      28
+     ],
+     "line": 1034,
+     "ops": [
+      "labels polyfill",
+      "templayer thkox_area alldiffmv,mvvar",
+      "grow 185",
+      "bloat-all alldiffmv nwell",
+      "grow 345",
+      "shrink 345",
+      "templayer large_ptap_mv thkox_area",
+      "shrink 420",
+      "grow 420",
+      "templayer small_ptap_mv thkox_area",
+      "and-not large_ptap_mv",
+      "grow-min 840"
+     ],
+     "types": [
+      "polyfill"
+     ]
+    }
+   ],
+   "POLYPIN": [
+    {
+     "gds": [
+      66,
+      16
+     ],
+     "line": 1030,
+     "ops": [
+      "labels allpoly port"
+     ],
+     "types": []
+    }
+   ],
+   "POLYRES": [
+    {
+     "gds": [
+      66,
+      13
+     ],
+     "line": 1128,
+     "ops": [],
+     "types": [
+      "mrp1"
+     ]
+    },
+    {
+     "gds": [
+      66,
+      13
+     ],
+     "line": 1136,
+     "ops": [
+      "grow 60",
+      "and xpc",
+      "or xhrpoly,uhrpoly"
+     ],
+     "types": [
+      "xhrpoly",
+      "uhrpoly"
+     ]
+    }
+   ],
+   "POLYSHORT": [
+    {
+     "gds": [
+      66,
+      15
+     ],
+     "line": 1132,
+     "ops": [],
+     "types": [
+      "rmp"
+     ]
+    }
+   ],
+   "POLYTXT": [
+    {
+     "gds": [
+      66,
+      5
+     ],
+     "line": 1026,
+     "ops": [
+      "labels allpoly noport"
+     ],
+     "types": []
+    }
+   ],
+   "PSDM": [
+    {
+     "gds": [
+      94,
+      20
+     ],
+     "line": 838,
+     "ops": [
+      "grow 185",
+      "shrink 185",
+      "close 265000",
+      "mask-hints PSDM",
+      "templayer extendNSDM baseNSDM",
+      "bridge 380 380",
+      "and-not basePSDM"
+     ],
+     "types": [
+      "basePSDM",
+      "extendPSDM"
+     ]
+    }
+   ],
+   "PWRES": [
+    {
+     "gds": [
+      64,
+      13
+     ],
+     "line": 743,
+     "ops": [
+      "and dnwell"
+     ],
+     "types": [
+      "rpw"
+     ]
+    }
+   ],
+   "RDL": [
+    {
+     "gds": [
+      74,
+      20
+     ],
+     "line": 1320,
+     "ops": [],
+     "types": [
+      "*metrdl"
+     ]
+    }
+   ],
+   "RDLPIN": [
+    {
+     "gds": [
+      74,
+      16
+     ],
+     "line": 1327,
+     "ops": [
+      "labels *metrdl port"
+     ],
+     "types": []
+    }
+   ],
+   "RDLTXT": [
+    {
+     "gds": [
+      74,
+      5
+     ],
+     "line": 1323,
+     "ops": [
+      "labels *metrdl noport"
+     ],
+     "types": []
+    }
+   ],
+   "RPM": [
+    {
+     "gds": [
+      86,
+      20
+     ],
+     "line": 970,
+     "ops": [
+      "bloat-all xhrpoly xpc",
+      "grow 200",
+      "grow-min 1270",
+      "grow 420",
+      "shrink 420"
+     ],
+     "types": []
+    }
+   ],
+   "SONOS": [
+    {
+     "gds": [
+      80,
+      20
+     ],
+     "line": 906,
+     "ops": [
+      "grow 100",
+      "grow-min 410",
+      "bridge 500 410",
+      "grow 250",
+      "shrink 250"
+     ],
+     "types": [
+      "nsonos"
+     ]
+    }
+   ],
+   "STDCELL": [
+    {
+     "gds": [
+      81,
+      4
+     ],
+     "line": 929,
+     "ops": [
+      "bloat-all scpfet,scpfethvt,scnfet CELLBOUND",
+      "mask-hints STDCELL"
+     ],
+     "types": [
+      "scnfet"
+     ]
+    }
+   ],
+   "SUBCUT": [
+    {
+     "gds": [
+      81,
+      53
+     ],
+     "line": 751,
+     "ops": [],
+     "types": [
+      "isosub"
+     ]
+    }
+   ],
+   "SUBPIN": [
+    {
+     "gds": [
+      122,
+      16
+     ],
+     "line": 779,
+     "ops": [
+      "labels pwell port"
+     ],
+     "types": []
+    }
+   ],
+   "SUBTXT": [
+    {
+     "gds": [
+      64,
+      59
+     ],
+     "line": 775,
+     "ops": [
+      "labels pwell noport"
+     ],
+     "types": []
+    }
+   ],
+   "TAP": [
+    {
+     "gds": [
+      65,
+      44
+     ],
+     "line": 802,
+     "ops": [
+      "labels allnactivetap,allpactivetap port"
+     ],
+     "types": [
+      "allnactivetap",
+      "allpactivetap"
+     ]
+    }
+   ],
+   "TAPTXT": [
+    {
+     "gds": [
+      65,
+      5
+     ],
+     "line": 806,
+     "ops": [
+      "labels allnactivetap,allpactivetap noport"
+     ],
+     "types": []
+    }
+   ],
+   "UBM": [
+    {
+     "line": 1335,
+     "ops": [
+      "shrink 50000",
+      "grow 40000"
+     ],
+     "types": [
+      "*metrdl"
+     ]
+    }
+   ],
+   "URPM": [
+    {
+     "gds": [
+      79,
+      20
+     ],
+     "line": 982,
+     "ops": [
+      "bloat-all uhrpoly xpc",
+      "grow 200",
+      "grow-min 1270",
+      "grow 420",
+      "shrink 420"
+     ],
+     "types": []
+    }
+   ],
+   "VIA1": [
+    {
+     "gds": [
+      68,
+      44
+     ],
+     "line": 1200,
+     "ops": [],
+     "squares": {
+      "border": 55,
+      "line": 1201,
+      "separation": 170,
+      "size": 150
+     },
+     "types": [
+      "via1"
+     ]
+    }
+   ],
+   "VIA2": [
+    {
+     "gds": [
+      69,
+      44
+     ],
+     "line": 1230,
+     "ops": [],
+     "squares": {
+      "border": 40,
+      "line": 1231,
+      "separation": 200,
+      "size": 200
+     },
+     "types": [
+      "via2"
+     ]
+    }
+   ],
+   "VIA3": [
+    {
+     "gds": [
+      70,
+      44
+     ],
+     "line": 1259,
+     "ops": [
+      "or mimcc"
+     ],
+     "squares": {
+      "border": 60,
+      "line": 1261,
+      "separation": 200,
+      "size": 200
+     },
+     "types": [
+      "via3"
+     ]
+    }
+   ],
+   "VIA4": [
+    {
+     "gds": [
+      71,
+      44
+     ],
+     "line": 1289,
+     "ops": [
+      "or mim2cc"
+     ],
+     "squares": {
+      "border": 190,
+      "line": 1291,
+      "separation": 800,
+      "size": 800
+     },
+     "types": [
+      "via4"
+     ]
+    }
+   ],
+   "WELLPIN": [
+    {
+     "gds": [
+      64,
+      16
+     ],
+     "line": 767,
+     "ops": [
+      "labels allnwell port"
+     ],
+     "types": []
+    }
+   ],
+   "WELLTXT": [
+    {
+     "gds": [
+      64,
+      5
+     ],
+     "line": 763,
+     "ops": [
+      "labels allnwell noport"
+     ],
+     "types": []
+    }
+   ]
+  },
+  "connects": [
+   {
+    "a": [
+     "*nwell",
+     "*nsd",
+     "*mvnsd",
+     "dnwell",
+     "pnp",
+     "photo"
+    ],
+    "b": [
+     "*nwell",
+     "*nsd",
+     "*mvnsd",
+     "dnwell",
+     "pnp",
+     "photo"
+    ],
+    "line": 688
+   },
+   {
+    "a": [
+     "pwell",
+     "*psd",
+     "*mvpsd",
+     "npn",
+     "isosub"
+    ],
+    "b": [
+     "pwell",
+     "*psd",
+     "*mvpsd",
+     "npn",
+     "isosub"
+    ],
+    "line": 689
+   },
+   {
+    "a": [
+     "*li",
+     "coreli",
+     "lifill"
+    ],
+    "b": [
+     "*li",
+     "coreli",
+     "lifill"
+    ],
+    "line": 690
+   },
+   {
+    "a": [
+     "*m1",
+     "m1fill",
+     "obsmcon"
+    ],
+    "b": [
+     "*m1",
+     "m1fill",
+     "obsmcon"
+    ],
+    "line": 691
+   },
+   {
+    "a": [
+     "*m2",
+     "m2fill"
+    ],
+    "b": [
+     "*m2",
+     "m2fill"
+    ],
+    "line": 692
+   },
+   {
+    "a": [
+     "*m3",
+     "m3fill"
+    ],
+    "b": [
+     "*m3",
+     "m3fill"
+    ],
+    "line": 693
+   },
+   {
+    "a": [
+     "*m4",
+     "m4fill"
+    ],
+    "b": [
+     "*m4",
+     "m4fill"
+    ],
+    "line": 694
+   },
+   {
+    "a": [
+     "*m5",
+     "m5fill"
+    ],
+    "b": [
+     "*m5",
+     "m5fill"
+    ],
+    "line": 695
+   },
+   {
+    "a": [
+     "*mimcap"
+    ],
+    "b": [
+     "*mimcap"
+    ],
+    "line": 696
+   },
+   {
+    "a": [
+     "*mimcap2"
+    ],
+    "b": [
+     "*mimcap2"
+    ],
+    "line": 697
+   },
+   {
+    "a": [
+     "allnactivenonfet"
+    ],
+    "b": [
+     "allnactivenonfet"
+    ],
+    "line": 698
+   },
+   {
+    "a": [
+     "allpactivenonfet"
+    ],
+    "b": [
+     "allpactivenonfet"
+    ],
+    "line": 699
+   },
+   {
+    "a": [
+     "*poly",
+     "xpc",
+     "allfets",
+     "polyfill"
+    ],
+    "b": [
+     "*poly",
+     "xpc",
+     "allfets",
+     "polyfill"
+    ],
+    "line": 700
+   },
+   {
+    "a": [
+     "*mrdl"
+    ],
+    "b": [
+     "*mrdl"
+    ],
+    "line": 702
+   },
+   {
+    "a": [
+     "glass"
+    ],
+    "b": [
+     "metrdl"
+    ],
+    "line": 703
+   }
+  ],
+  "drc": {
+   "cifstyle": "drc",
+   "scalefactor": "10",
+   "style": "drc variants (fast),(full),(routing)"
+  },
+  "rules": {
+   "LU.2": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "ptap_missing"
+     ],
+     "line": 4165,
+     "message": "N-diff distance to P-tap must be < 15.0um (LU.2)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "LU.2.1": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "dptap_missing"
+     ],
+     "line": 4167,
+     "message": "N-diff distance to P-tap in deep nwell.must be < 15.0um (LU.2.1)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "LU.3": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "ntap_missing"
+     ],
+     "line": 4169,
+     "message": "P-diff distance to N-tap must be < 15.0um (LU.3)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "P+ poly.1a": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "xhrpoly"
+     ],
+     "line": 4662,
+     "message": "xhrpoly resistor width < %d (P+ poly.1a)",
+     "value": 350,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "uhrpoly"
+     ],
+     "line": 4663,
+     "message": "uhrpoly resistor width < %d (P+ poly.1a)",
+     "value": 350,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "cap2m.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "*mimcap2"
+     ],
+     "line": 4742,
+     "message": "MiM2 cap width < %d (cap2m.1)",
+     "value": 1000,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "cap2m.11": [
+    {
+     "args": [
+      "surround_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*mimcap2",
+      "*metal4/m4"
+     ],
+     "line": 4754,
+     "message": "MiM2 cap spacing to unrelated metal4 < %d (cap2m.11)",
+     "value": 500,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "cap2m.2a": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*mimcap2",
+      "*mimcap2"
+     ],
+     "line": 4743,
+     "message": "MiM2 cap spacing < %d (cap2m.2a)",
+     "value": 840,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "cap2m.2b": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "cifspacing",
+     "layers": [
+      "mim2_bottom",
+      "mim2_bottom"
+     ],
+     "line": 4761,
+     "message": "MiM2 cap bottom plate spacing < %d (cap2m.2b)",
+     "value": 1200,
+     "variants": "(full)"
+    }
+   ],
+   "cap2m.3": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "*mimcap2",
+      "*metal4/m4"
+     ],
+     "line": 4750,
+     "message": "Metal4 must surround MiM2 cap by %d (cap2m.3)",
+     "value": 140,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "cap2m.4 - via4.4": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "*mim2cc",
+      "*mimcap2"
+     ],
+     "line": 4746,
+     "message": "MiM2 cap must surround MiM cap 2 contact by %d (cap2m.4 - via4.4)",
+     "value": 10,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "cap2m.5 - via4.4": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*mimcap2",
+      "via4/m4"
+     ],
+     "line": 4744,
+     "message": "MiM2 cap spacing to via4 < %d (cap2m.5 - via4.4)",
+     "value": 10,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "cap2m.7": [
+    {
+     "args": [],
+     "kind": "rect_only",
+     "layers": [
+      "*mimcap2"
+     ],
+     "line": 4748,
+     "message": "MiM2 cap must be rectangular (cap2m.7)",
+     "value": null,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "cap2m.8": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "mim2_contact_overlap"
+     ],
+     "line": 4758,
+     "message": "MiM2 cap contact must not cross MiM cap contact (cap2m.8)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "cap2m.8 - via3.4": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "via3",
+      "*mimcap2"
+     ],
+     "line": 4752,
+     "message": "MiM2 cap spacing to via3 < %d (cap2m.8 - via3.4)",
+     "value": 80,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "capm.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "*mimcap"
+     ],
+     "line": 4714,
+     "message": "MiM cap width < %d (capm.1)",
+     "value": 1000,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "capm.11": [
+    {
+     "args": [
+      "surround_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*mimcap",
+      "*metal3/m3"
+     ],
+     "line": 4726,
+     "message": "MiM cap spacing to unrelated metal3 < %d (capm.11)",
+     "value": 500,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "capm.2a": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*mimcap",
+      "*mimcap"
+     ],
+     "line": 4715,
+     "message": "MiM cap spacing < %d (capm.2a)",
+     "value": 840,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "capm.2b": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "cifspacing",
+     "layers": [
+      "mim_bottom",
+      "mim_bottom"
+     ],
+     "line": 4730,
+     "message": "MiM cap bottom plate spacing < %d (capm.2b)",
+     "value": 1200,
+     "variants": "(full)"
+    }
+   ],
+   "capm.3": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "*mimcap",
+      "*metal3/m3"
+     ],
+     "line": 4722,
+     "message": "Metal3 must surround MiM cap by %d (capm.3)",
+     "value": 140,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "capm.4 - via3.4": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "*mimcc",
+      "*mimcap"
+     ],
+     "line": 4718,
+     "message": "MiM cap must surround MiM cap contact by %d (capm.4 - via3.4)",
+     "value": 80,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "capm.5 - via3.4": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*mimcap",
+      "via3/m3"
+     ],
+     "line": 4716,
+     "message": "MiM cap spacing to via3 < %d (capm.5 - via3.4)",
+     "value": 80,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "capm.7": [
+    {
+     "args": [],
+     "kind": "rect_only",
+     "layers": [
+      "*mimcap"
+     ],
+     "line": 4720,
+     "message": "MiM cap must be rectangular (capm.7)",
+     "value": null,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "capm.8 - via2.4": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "via2",
+      "*mimcap"
+     ],
+     "line": 4724,
+     "message": "MiM cap spacing to via2 < %d (capm.8 - via2.4)",
+     "value": 100,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "*ndiff,nfet,scnfet,npd,npass,*nsd,*ndiode,ndiffres,*pdiff,pfet,scpfet,scpfethvt,ppu,*psd,*pdiode,pdiffres,fomfill"
+     ],
+     "line": 4076,
+     "message": "Diffusion width < %d (diff/tap.1)",
+     "value": 150,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "*mvnsd,*mvpsd"
+     ],
+     "line": 4081,
+     "message": "MV Tap width < %d (diff/tap.1)",
+     "value": 150,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.10": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "*nsd",
+      "allnwell"
+     ],
+     "line": 4108,
+     "message": "N-well overlap of N-tap < %d (diff/tap.10)",
+     "value": 180,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.11": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*psd",
+      "allnwell"
+     ],
+     "line": 4104,
+     "message": "P-tap spacing to N-well < %d (diff/tap.11)",
+     "value": 130,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*mvpsd",
+      "allnwell"
+     ],
+     "line": 4106,
+     "message": "P-tap spacing to N-well < %d (diff/tap.11)",
+     "value": 130,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.14": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "*mvndiff,mvnfet,mvnfetesd,mvnnfet,nnfet,*mvndiode,*nndiode,mvndiffres,*mvpdiff,mvpfet,mvpfetesd,*mvpdiode,mvpdiffres"
+     ],
+     "line": 4078,
+     "message": "MV Diffusion width < %d (diff/tap.14)",
+     "value": 290,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.14a": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "mvpdiffres"
+     ],
+     "line": 4086,
+     "message": "MV P-Diffusion resistor width < %d (diff/tap.14a)",
+     "value": 150,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.15a": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "alldiffmvnontap,mvvar",
+      "alldiffmvnontap,mvvar"
+     ],
+     "line": 4092,
+     "message": "MV Diffusion spacing < %d (diff/tap.15a)",
+     "value": 300,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.15b": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*mvndiff,mvnfet,mvnfetesd,mvnnfet,nnfet,*mvndiode,*nndiode,mvndiffres,mvvar",
+      "*mvpsd"
+     ],
+     "line": 4096,
+     "message": "MV P-Diffusion to MV N-tap spacing < %d (diff/tap.15b)",
+     "value": 370,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.16": [
+    {
+     "args": [],
+     "kind": "extend",
+     "layers": [
+      "*mvpsd",
+      "*mvndiff"
+     ],
+     "line": 4082,
+     "message": "MV Butting tap length < %d (diff/tap.16)",
+     "value": 700,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "extend",
+     "layers": [
+      "*mvnsd",
+      "*mvpdiff"
+     ],
+     "line": 4083,
+     "message": "MV Butting tap length < %d (diff/tap.16)",
+     "value": 700,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.17": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "*mvpdiff,*mvpdiode,mvpfet,mvpfetesd",
+      "allnwell"
+     ],
+     "line": 4114,
+     "message": "N-well overlap of P-Diffusion < %d (diff/tap.17)",
+     "value": 330,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.19": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "*mvnsd",
+      "allnwell"
+     ],
+     "line": 4110,
+     "message": "N-well overlap of MV N-tap < %d (diff/tap.19)",
+     "value": 330,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.2": [
+    {
+     "args": [
+      "allfets",
+      "0",
+      "0"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "*poly",
+      "allfetsstd"
+     ],
+     "line": 4594,
+     "message": "Transistor width < %d (diff/tap.2)",
+     "value": 420,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "allfets",
+      "0",
+      "0"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "*poly",
+      "allfetsspecial"
+     ],
+     "line": 4596,
+     "message": "Transistor in standard cell width < %d (diff/tap.2)",
+     "value": 360,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "allfets",
+      "0",
+      "0"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "*poly",
+      "npass,npd,nsonos"
+     ],
+     "line": 4598,
+     "message": "N-Transistor in SRAM core width < %d (diff/tap.2)",
+     "value": 210,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "allfets",
+      "0",
+      "0"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "*poly",
+      "ppu"
+     ],
+     "line": 4600,
+     "message": "P-Transistor in SRAM core width < %d (diff/tap.2)",
+     "value": 140,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.20 + diff/tap.17,19": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*mvnsd,*mvpdiff,mvpfet,mvpfetesd,mvvar,*mvpdiode",
+      "*mvpsd,*psd"
+     ],
+     "line": 4098,
+     "message": "MV Diffusion in N-well to P-tap spacing < %d (diff/tap.20 + diff/tap.17,19)",
+     "value": 760,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.21": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "lvdiff_in_mvnwell"
+     ],
+     "line": 4067,
+     "message": "All HV nwell can contain only HV diffusion (diff/tap.21)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "diff/tap.23 + diff/tap.22": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "pfet,scpfet,scpfethvt,ppu,pfetlvt,pfetmvt,pfethvt,*pdiff",
+      "*mvpdiff"
+     ],
+     "line": 4625,
+     "message": "LV P-diffusion to MV P-diffusion < %d (diff/tap.23 + diff/tap.22)",
+     "value": 360,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "nfet,scnfet,npd,npass,nfetlvt,varactor,varhvt,*ndiff",
+      "*mvndiff"
+     ],
+     "line": 4628,
+     "message": "LV N-diffusion to MV N-diffusion < %d (diff/tap.23 + diff/tap.22)",
+     "value": 360,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mvpfet,mvpfetesd,*mvpdiff",
+      "*pdiff"
+     ],
+     "line": 4632,
+     "message": "MV P-diffusion to LV P-diffusion < %d (diff/tap.23 + diff/tap.22)",
+     "value": 360,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mvnfet,mvnfetesd,mvvaractor,*mvndiff",
+      "*ndiff"
+     ],
+     "line": 4635,
+     "message": "MV N-diffusion to LV N-diffusion < %d (diff/tap.23 + diff/tap.22)",
+     "value": 360,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.3": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "alldifflv,var,varhvt,corenvar,corepvar,fomfill",
+      "alldifflv,var,varhvt,corenvar,corepvar,fomfill"
+     ],
+     "line": 4087,
+     "message": "Diffusion spacing < %d (diff/tap.3)",
+     "value": 270,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "alldifflv,var,varhvt",
+      "alldiffmv,mvvar"
+     ],
+     "line": 4090,
+     "message": "LV to MV Diffusion spacing < %d (diff/tap.3)",
+     "value": 270,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "alldiffmv",
+      "*mvnsd,*mvpsd"
+     ],
+     "line": 4094,
+     "message": "MV Diffusion to MV tap spacing < %d (diff/tap.3)",
+     "value": 270,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allnfets",
+      "allpactivenonfet"
+     ],
+     "line": 4128,
+     "message": "nFET cannot abut P-diffusion (diff/tap.3)",
+     "value": 270,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allpfets",
+      "allnactivenonfet"
+     ],
+     "line": 4130,
+     "message": "pFET cannot abut N-diffusion (diff/tap.3)",
+     "value": 270,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.4": [
+    {
+     "args": [],
+     "kind": "extend",
+     "layers": [
+      "*psd",
+      "*ndiff"
+     ],
+     "line": 4084,
+     "message": "Butting tap length < %d (diff/tap.4)",
+     "value": 290,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "extend",
+     "layers": [
+      "*nsd",
+      "*pdiff"
+     ],
+     "line": 4085,
+     "message": "Butting tap length < %d (diff/tap.4)",
+     "value": 290,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.5": [
+    {
+     "args": [
+      "~(*pdiff)/a",
+      "0",
+      "0"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "(*pdiff)/a",
+      "(*nsd)/a"
+     ],
+     "line": 4153,
+     "message": "NSDM width < %d (diff/tap.5)",
+     "value": 400,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "~(*ndiff)/a",
+      "0",
+      "0"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "(*ndiff)/a",
+      "(*psd)/a"
+     ],
+     "line": 4154,
+     "message": "PSDM width < %d (diff/tap.5)",
+     "value": 400,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.8": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "*pdiff,*pdiode,pfet,scpfet,ppu",
+      "allnwell"
+     ],
+     "line": 4112,
+     "message": "N-well overlap of P-Diffusion < %d (diff/tap.8)",
+     "value": 180,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "diff/tap.9": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*ndiff,*ndiode,nfet",
+      "allnwell"
+     ],
+     "line": 4100,
+     "message": "N-Diffusion spacing to N-well < %d (diff/tap.9)",
+     "value": 340,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*mvndiff,*mvndiode,mvnfet,mvnnfet,nnfet",
+      "allnwell"
+     ],
+     "line": 4102,
+     "message": "N-Diffusion spacing to N-well < %d (diff/tap.9)",
+     "value": 340,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "dnwell.2": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "dnwell"
+     ],
+     "line": 4031,
+     "message": "Deep N-well width < %d (dnwell.2)",
+     "value": 3000,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "dnwell.3": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "dnwell",
+      "dnwell"
+     ],
+     "line": 4032,
+     "message": "Deep N-well spacing < %d (dnwell.3)",
+     "value": 6300,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "dnwell.5": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "pdiff_crosses_dnwell"
+     ],
+     "line": 4042,
+     "message": "P+ diff cannot straddle Deep N-well (dnwell.5)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "exact_overlap@4375": [
+    {
+     "args": [],
+     "kind": "exact_overlap",
+     "layers": [
+      "(allcont)/a"
+     ],
+     "line": 4375,
+     "message": "",
+     "value": null,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "exact_overlap@4418": [
+    {
+     "args": [],
+     "kind": "exact_overlap",
+     "layers": [
+      "mcon/li"
+     ],
+     "line": 4418,
+     "message": "",
+     "value": null,
+     "variants": "*"
+    }
+   ],
+   "exact_overlap@4460": [
+    {
+     "args": [],
+     "kind": "exact_overlap",
+     "layers": [
+      "v1/m1"
+     ],
+     "line": 4460,
+     "message": "",
+     "value": null,
+     "variants": "*"
+    }
+   ],
+   "exact_overlap@4499": [
+    {
+     "args": [],
+     "kind": "exact_overlap",
+     "layers": [
+      "v2/m2"
+     ],
+     "line": 4499,
+     "message": "",
+     "value": null,
+     "variants": "*"
+    }
+   ],
+   "exact_overlap@4533": [
+    {
+     "args": [],
+     "kind": "exact_overlap",
+     "layers": [
+      "v3/m3"
+     ],
+     "line": 4533,
+     "message": "",
+     "value": null,
+     "variants": "*"
+    }
+   ],
+   "exact_overlap@4566": [
+    {
+     "args": [],
+     "kind": "exact_overlap",
+     "layers": [
+      "v4/m4"
+     ],
+     "line": 4566,
+     "message": "",
+     "value": null,
+     "variants": "*"
+    }
+   ],
+   "exact_overlap@4740": [
+    {
+     "args": [],
+     "kind": "exact_overlap",
+     "layers": [
+      "mimcc/c1"
+     ],
+     "line": 4740,
+     "message": "",
+     "value": null,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "exact_overlap@4772": [
+    {
+     "args": [],
+     "kind": "exact_overlap",
+     "layers": [
+      "mim2cc/c2"
+     ],
+     "line": 4772,
+     "message": "",
+     "value": null,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "hvi.5": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "cifspacing",
+     "layers": [
+      "nwell_or_hvi",
+      "nwell_or_hvi"
+     ],
+     "line": 4124,
+     "message": "HVI to HVI or LV nwell spacing < %d (hvi.5)",
+     "value": 700,
+     "variants": "(full)"
+    }
+   ],
+   "hvi.5 + nsd/psd.5": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "cifspacing",
+     "layers": [
+      "allmvdiffnowell",
+      "lvnwell"
+     ],
+     "line": 4122,
+     "message": "MV diffusion to LV nwell spacing < %d (hvi.5 + nsd/psd.5)",
+     "value": 825,
+     "variants": "(full)"
+    }
+   ],
+   "hvntm.2": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "cifspacing",
+     "layers": [
+      "hvntm_generate",
+      "hvntm_generate"
+     ],
+     "line": 4779,
+     "message": "HVNTM spacing < %d (hvntm.2)",
+     "value": 700,
+     "variants": "(full)"
+    }
+   ],
+   "hvntm.2 + 2 * hvntm.3": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*mvndiode",
+      "*mvndiode"
+     ],
+     "line": 4118,
+     "message": "MV N-diode spacing < %d (hvntm.2 + 2 * hvntm.3)",
+     "value": 1070,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "hvtp.4": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "pfethvt,pdiodehvt,varactorhvt",
+      "pfet,ppu,scpfet,mvpfet,mvpfetesd,pfetlvt,pfetmvt"
+     ],
+     "line": 4231,
+     "message": "Min. spacing between pFET and HVTP < %d (hvtp.4)",
+     "value": 360,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "hvtp.4 + varac.3": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "pfethvt,pdiodehvt,varactorhvt",
+      "varactor"
+     ],
+     "line": 4235,
+     "message": "Min. spacing between varactor and HVTP < %d (hvtp.4 + varac.3)",
+     "value": 360,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "li.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "*li"
+     ],
+     "line": 4383,
+     "message": "Local interconnect width < %d (li.1)",
+     "value": 170,
+     "variants": "*"
+    }
+   ],
+   "li.3": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "*locali,rli",
+      "*locali,rli,*obsli"
+     ],
+     "line": 4386,
+     "message": "Local interconnect spacing < %d (li.3)",
+     "value": 170,
+     "variants": "*"
+    }
+   ],
+   "li.5": [
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "pc/li",
+      "*li,coreli"
+     ],
+     "line": 4398,
+     "message": "Local interconnect overlap of poly contact < %d in one direction (li.5)",
+     "value": 80,
+     "variants": "*"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "ndc/li,nsc/li,pdc/li,psc/li,ndic/li,pdic/li,mvndc/li,mvnsc/li,mvpdc/li,mvpsc/li,mvndic/li,mvpdic/li",
+      "*li,rli,coreli"
+     ],
+     "line": 4401,
+     "message": "Local interconnect overlap of diffusion contact < %d in one direction (li.5)",
+     "value": 80,
+     "variants": "*"
+    }
+   ],
+   "li.6": [
+    {
+     "args": [
+      "170"
+     ],
+     "kind": "area",
+     "layers": [
+      "allli,*obsli"
+     ],
+     "line": 4275,
+     "message": "Local interconnect minimum area < %a (li.6)",
+     "value": 56100,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "170"
+     ],
+     "kind": "area",
+     "layers": [
+      "allli,*obsli,coreli"
+     ],
+     "line": 4405,
+     "message": "Local interconnect minimum area < %a (li.6)",
+     "value": 56100,
+     "variants": "*"
+    }
+   ],
+   "li.7": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "rli"
+     ],
+     "line": 4384,
+     "message": "Local interconnect width < %d (li.7)",
+     "value": 290,
+     "variants": "*"
+    }
+   ],
+   "li.c1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "coreli,pc,ndc,nsc,pdc,psc,allli,*obsli"
+     ],
+     "line": 4392,
+     "message": "Core local interconnect width < %d (li.c1)",
+     "value": 140,
+     "variants": "*"
+    }
+   ],
+   "li.c2": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "coreli,pc,ndc,nsc,pdc,psc,mcon",
+      "allli,*obsli"
+     ],
+     "line": 4395,
+     "message": "Core local interconnect spacing < %d (li.c2)",
+     "value": 140,
+     "variants": "*"
+    }
+   ],
+   "licon.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "ndc/li"
+     ],
+     "line": 4265,
+     "message": "N-diffusion contact width < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "nsc/li"
+     ],
+     "line": 4266,
+     "message": "N-tap contact width     < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "pdc/li"
+     ],
+     "line": 4267,
+     "message": "P-diffusion contact width < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "psc/li"
+     ],
+     "line": 4268,
+     "message": "P-tap contact width     < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "ndic/li"
+     ],
+     "line": 4269,
+     "message": "N-diode contact width < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "pdic/li"
+     ],
+     "line": 4270,
+     "message": "P-diode contact width < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "pc/li"
+     ],
+     "line": 4271,
+     "message": "poly contact width        < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "mvndc/li"
+     ],
+     "line": 4277,
+     "message": "N-diffusion contact width < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "mvnsc/li"
+     ],
+     "line": 4278,
+     "message": "N-tap contact width     < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "mvpdc/li"
+     ],
+     "line": 4279,
+     "message": "P-diffusion contact width < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "mvpsc/li"
+     ],
+     "line": 4280,
+     "message": "P-tap contact width     < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "mvndic/li"
+     ],
+     "line": 4281,
+     "message": "N-diode contact width < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "mvpdic/li"
+     ],
+     "line": 4282,
+     "message": "P-diode contact width < %d (licon.1)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.10": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "nsc",
+      "varactor,varhvt"
+     ],
+     "line": 4307,
+     "message": "Diffusion contact to varactor gate < %d (licon.10)",
+     "value": 250,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mvnsc",
+      "mvvar"
+     ],
+     "line": 4309,
+     "message": "Diffusion contact to varactor gate < %d (licon.10)",
+     "value": 250,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.11": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "ndc,pdc",
+      "nfet,nfetlvt,pfet,pfethvt,pfetlvt,pfetmvt"
+     ],
+     "line": 4297,
+     "message": "Diffusion contact to gate < %d (licon.11)",
+     "value": 55,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "ndc,pdc",
+      "scnfet,scpfet,scpfethvt"
+     ],
+     "line": 4299,
+     "message": "Diffusion contact to standard cell gate < %d (licon.11)",
+     "value": 50,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "ndc,pdc",
+      "npd,npass,ppu"
+     ],
+     "line": 4301,
+     "message": "Diffusion contact to SRAM gate < %d (licon.11)",
+     "value": 40,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "ndc,pdc",
+      "nsonos"
+     ],
+     "line": 4303,
+     "message": "Diffusion contact to SONOS gate < %d (licon.11)",
+     "value": 75,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mvndc,mvpdc",
+      "mvnfet,mvnfetesd,mvnnfet,nnfet,mvpfet,mvpfetesd"
+     ],
+     "line": 4305,
+     "message": "Diffusion contact to gate < %d (licon.11)",
+     "value": 55,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.14": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "pc",
+      "alldiff"
+     ],
+     "line": 4292,
+     "message": "poly contact spacing to diffusion < %d (licon.14)",
+     "value": 190,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.16": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "tap_missing_licon"
+     ],
+     "line": 4162,
+     "message": "All taps must be contacted (licon.16)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "licon.1b + 2 * li.5": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "xpc/li"
+     ],
+     "line": 4273,
+     "message": "poly resistor contact width < %d (licon.1b + 2 * li.5)",
+     "value": 350,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.1c": [
+    {
+     "args": [
+      "350"
+     ],
+     "kind": "area",
+     "layers": [
+      "xpc/li"
+     ],
+     "line": 4274,
+     "message": "poly resistor contact length < 2.0um (licon.1c)",
+     "value": 700000,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.1c + li.5": [
+    {
+     "args": [],
+     "kind": "extend",
+     "layers": [
+      "xpc/a",
+      "xhrpoly,uhrpoly"
+     ],
+     "line": 4195,
+     "message": "poly contact extends poly resistor by < %d (licon.1c + li.5)",
+     "value": 2160,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.2": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allpdiffcont",
+      "allndiffcont"
+     ],
+     "line": 4284,
+     "message": "Diffusion contact spacing < %d (licon.2)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allndiffcont",
+      "allndiffcont"
+     ],
+     "line": 4286,
+     "message": "Diffusion contact spacing < %d (licon.2)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allpdiffcont",
+      "allpdiffcont"
+     ],
+     "line": 4288,
+     "message": "Diffusion contact spacing < %d (licon.2)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "pc",
+      "pc"
+     ],
+     "line": 4290,
+     "message": "Poly1 contact spacing < %d (licon.2)",
+     "value": 170,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.5a": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "ndc/a",
+      "*ndiff,nfet,scnfet,npd,npass,nfetlvt,rnd"
+     ],
+     "line": 4312,
+     "message": "N-diffusion overlap of N-diffusion contact < %d (licon.5a)",
+     "value": 40,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "pdc/a",
+      "*pdiff,pfet,scpfet,scpfethvt,ppu,pfethvt,pfetmvt,pfetlvt,rpd"
+     ],
+     "line": 4314,
+     "message": "P-diffusion overlap of P-diffusion contact < %d (licon.5a)",
+     "value": 40,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "ndic/a",
+      "*ndi"
+     ],
+     "line": 4317,
+     "message": "N-diode overlap of N-diode contact < %d (licon.5a)",
+     "value": 40,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "pdic/a",
+      "*pdi"
+     ],
+     "line": 4319,
+     "message": "P-diode overlap of N-diode contact < %d (licon.5a)",
+     "value": 40,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mvndc/a",
+      "*mvndiff,mvnfet,mvnfetesd,mvrnd"
+     ],
+     "line": 4342,
+     "message": "N-diffusion overlap of N-diffusion contact < %d (licon.5a)",
+     "value": 40,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mvpdc/a",
+      "*mvpdiff,mvpfet,mvpfetesd,mvrpd"
+     ],
+     "line": 4344,
+     "message": "P-diffusion overlap of P-diffusion contact < %d (licon.5a)",
+     "value": 40,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mvndic/a",
+      "*mvndi"
+     ],
+     "line": 4346,
+     "message": "N-diode overlap of N-diode contact < %d (licon.5a)",
+     "value": 40,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mvpdic/a",
+      "*mvpdi"
+     ],
+     "line": 4348,
+     "message": "P-diode overlap of N-diode contact < %d (licon.5a)",
+     "value": 40,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.5b": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "psc/a",
+      "allnactivenontap"
+     ],
+     "line": 4322,
+     "message": "Min. space between P-tap contact and butting N diffusion < %d (licon.5b)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "nsc/a",
+      "allpactivenontap"
+     ],
+     "line": 4324,
+     "message": "Min. space between N-tap contact and butting P diffusion < %d (licon.5b)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mvpsc/a",
+      "allndiffmvnontap"
+     ],
+     "line": 4351,
+     "message": "Min. space between P-tap contact and butting N diffusion < %d (licon.5b)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mvnsc/a",
+      "allpdiffmvnontap"
+     ],
+     "line": 4353,
+     "message": "Min. space between N-tap contact and butting P diffusion < %d (licon.5b)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.5c": [
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "ndc/a",
+      "*ndiff,nfet,scnfet,npd,npass,nfetlvt,rnd"
+     ],
+     "line": 4327,
+     "message": "N-diffusion overlap of N-diffusion contact < %d in one direction (licon.5c)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "pdc/a",
+      "*pdiff,pfet,scpfet,scpfethvt,ppu,pfethvt,pfetmvt,pfetlvt,rpd"
+     ],
+     "line": 4329,
+     "message": "P-diffusion overlap of P-diffusion contact < %d in one direction (licon.5c)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "ndic/a",
+      "*ndi"
+     ],
+     "line": 4332,
+     "message": "N-diode overlap of N-diode contact < %d in one direction (licon.5c)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "pdic/a",
+      "*pdi"
+     ],
+     "line": 4334,
+     "message": "P-diode overlap of N-diode contact < %d in one direction (licon.5c)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mvndc/a",
+      "*mvndiff,mvnfet,mvnfetesd,mvrnd"
+     ],
+     "line": 4356,
+     "message": "N-diffusion overlap of N-diffusion contact < %d in one direction (licon.5c)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mvpdc/a",
+      "*mvpdiff,mvpfet,mvpfetesd,mvrpd"
+     ],
+     "line": 4358,
+     "message": "P-diffusion overlap of P-diffusion contact < %d in one direction (licon.5c)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mvndic/a",
+      "*mvndi"
+     ],
+     "line": 4360,
+     "message": "N-diode overlap of N-diode contact < %d in one direction (licon.5c)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mvpdic/a",
+      "*mvpdi"
+     ],
+     "line": 4362,
+     "message": "P-diode overlap of N-diode contact < %d in one direction (licon.5c)",
+     "value": 60,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.7": [
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "nsc/a",
+      "*nsd,corenvar"
+     ],
+     "line": 4337,
+     "message": "N-tap overlap of N-tap contact < %d in one direction (licon.7)",
+     "value": 120,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "psc/a",
+      "*psd,corepvar"
+     ],
+     "line": 4339,
+     "message": "P-tap overlap of P-tap contact < %d in one direction (licon.7)",
+     "value": 120,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mvnsc/a",
+      "*mvnsd"
+     ],
+     "line": 4365,
+     "message": "N-tap overlap of N-tap contact < %d in one direction (licon.7)",
+     "value": 120,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mvpsc/a",
+      "*mvpsd"
+     ],
+     "line": 4367,
+     "message": "P-tap overlap of P-tap contact < %d in one direction (licon.7)",
+     "value": 120,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.8": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "pc/a",
+      "*poly,mrp1,xhrpoly,uhrpoly"
+     ],
+     "line": 4370,
+     "message": "poly overlap of poly contact < %d (licon.8)",
+     "value": 50,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.8a": [
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "pc/a",
+      "*poly,mrp1,xhrpoly,uhrpoly"
+     ],
+     "line": 4372,
+     "message": "poly overlap of poly contact < %d in one direction (licon.8a)",
+     "value": 80,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "licon.9 + psdm.5a": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "pc",
+      "allpdifflv,allpdiffmv"
+     ],
+     "line": 4294,
+     "message": "poly contact spacing to P-diffusion < %d (licon.9 + psdm.5a)",
+     "value": 235,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "lvtn.10 + lvtn.4b": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mvvar",
+      "allnwell"
+     ],
+     "line": 4116,
+     "message": "N-well overlap of MV varactor < %d (lvtn.10 + lvtn.4b)",
+     "value": 560,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "lvtn.3a": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "pfetlvt,nfetlvt,pdiodelvt,ndiodelvt",
+      "allfetsnolvt"
+     ],
+     "line": 4242,
+     "message": "Min. spacing between FET and LVTN < %d (lvtn.3a)",
+     "value": 360,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "lvtn.3b": [
+    {
+     "args": [
+      "~(pfetlvt,nfetlvt,pdiodelvt,ndiodelvt)/a",
+      "allfetsnolvt",
+      "415"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "allfetsnolvt",
+      "allactivenonfet"
+     ],
+     "line": 4251,
+     "message": "Min. spacing between FET and LVTN in S/D direction < %d (lvtn.3b)",
+     "value": 415,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "lvtn.9": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "pfetlvt,nfetlvt,pdiodelvt,ndiodelvt",
+      "scpfethvt,pfethvt,pdiodehvt,varactorhvt"
+     ],
+     "line": 4246,
+     "message": "Min. spacing between LVTN and HVTP < %d (lvtn.9)",
+     "value": 740,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "mcon.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "mcon/m1"
+     ],
+     "line": 4415,
+     "message": "mcon.width < %d (mcon.1)",
+     "value": 170,
+     "variants": "*"
+    }
+   ],
+   "mcon.2": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mcon/m1",
+      "mcon/m1,obsmcon/m1"
+     ],
+     "line": 4416,
+     "message": "mcon.spacing < %d (mcon.2)",
+     "value": 190,
+     "variants": "*"
+    }
+   ],
+   "met1.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "*m1,rm1"
+     ],
+     "line": 4424,
+     "message": "Metal1 width < %d (met1.1)",
+     "value": 140,
+     "variants": "*"
+    }
+   ],
+   "met1.2": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allm1,m1fill",
+      "allm1,*obsm1,m1fill"
+     ],
+     "line": 4425,
+     "message": "Metal1 spacing < %d (met1.2)",
+     "value": 140,
+     "variants": "*"
+    }
+   ],
+   "met1.3a": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "cifspacing",
+     "layers": [
+      "m1_large_halo",
+      "m1_large_halo"
+     ],
+     "line": 4445,
+     "message": "Spacing of metal1 features attached to and within 0.28um of large metal1 < %d (met1.3a)",
+     "value": 280,
+     "variants": "(full)"
+    }
+   ],
+   "met1.3b": [
+    {
+     "args": [
+      "allm1,*obsm1,m1fill",
+      "280",
+      "touching_ok"
+     ],
+     "kind": "widespacing",
+     "layers": [
+      "allm1"
+     ],
+     "line": 4436,
+     "message": "Metal1 > 3um spacing to unrelated m1 < %d (met1.3b)",
+     "value": 3005,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "allm1",
+      "280",
+      "touching_ok"
+     ],
+     "kind": "widespacing",
+     "layers": [
+      "*obsm1"
+     ],
+     "line": 4438,
+     "message": "Metal1 > 3um spacing to unrelated m1 < %d (met1.3b)",
+     "value": 3005,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "met1.4": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mcon/m1",
+      "*met1"
+     ],
+     "line": 4428,
+     "message": "Metal1 overlap of local interconnect contact < %d (met1.4)",
+     "value": 30,
+     "variants": "*"
+    }
+   ],
+   "met1.5": [
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mcon/m1",
+      "*met1"
+     ],
+     "line": 4430,
+     "message": "Metal1 overlap of local interconnect contact < %d in one direction (met1.5)",
+     "value": 60,
+     "variants": "*"
+    }
+   ],
+   "met1.6": [
+    {
+     "args": [
+      "140"
+     ],
+     "kind": "area",
+     "layers": [
+      "allm1,*obsm1"
+     ],
+     "line": 4426,
+     "message": "Metal1 minimum area < %a (met1.6)",
+     "value": 83000,
+     "variants": "*"
+    }
+   ],
+   "met1.7": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "m1_hole_empty"
+     ],
+     "line": 4442,
+     "message": "Min area of metal1 holes > 0.14um^2 (met1.7)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "met2.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "allm2,m2fill"
+     ],
+     "line": 4467,
+     "message": "Metal2 width < %d (met2.1)",
+     "value": 140,
+     "variants": "*"
+    }
+   ],
+   "met2.2": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allm2",
+      "allm2,obsm2,m2fill"
+     ],
+     "line": 4468,
+     "message": "Metal2 spacing < %d (met2.2)",
+     "value": 140,
+     "variants": "*"
+    }
+   ],
+   "met2.3a": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "cifspacing",
+     "layers": [
+      "m2_large_halo",
+      "m2_large_halo"
+     ],
+     "line": 4483,
+     "message": "Spacing of metal2 features attached to and within 0.28um of large metal2 < %d (met2.3a)",
+     "value": 280,
+     "variants": "(full)"
+    }
+   ],
+   "met2.3b": [
+    {
+     "args": [
+      "allm2,obsm2,m2fill",
+      "280",
+      "touching_ok"
+     ],
+     "kind": "widespacing",
+     "layers": [
+      "allm2"
+     ],
+     "line": 4474,
+     "message": "Metal2 > 3um spacing to unrelated m2 < %d (met2.3b)",
+     "value": 3005,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "allm2",
+      "280",
+      "touching_ok"
+     ],
+     "kind": "widespacing",
+     "layers": [
+      "obsm2"
+     ],
+     "line": 4476,
+     "message": "Metal2 > 3um spacing to unrelated m2 < %d (met2.3b)",
+     "value": 3005,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "met2.5 - met2.4": [
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "v1/m2",
+      "*m2,rm2"
+     ],
+     "line": 4457,
+     "message": "Metal2 overlap of Via1 < %d in one direction (met2.5 - met2.4)",
+     "value": 30,
+     "variants": "*"
+    }
+   ],
+   "met2.6": [
+    {
+     "args": [
+      "140"
+     ],
+     "kind": "area",
+     "layers": [
+      "allm2,obsm2"
+     ],
+     "line": 4469,
+     "message": "Metal2 minimum area < %a (met2.6)",
+     "value": 67600,
+     "variants": "*"
+    }
+   ],
+   "met2.7": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "m2_hole_empty"
+     ],
+     "line": 4480,
+     "message": "Min area of metal2 holes > 0.14um^2 (met2.7)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "met3.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "allm3,m3fill"
+     ],
+     "line": 4505,
+     "message": "Metal3 width < %d (met3.1)",
+     "value": 300,
+     "variants": "*"
+    }
+   ],
+   "met3.2": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allm3",
+      "allm3,obsm3,m3fill"
+     ],
+     "line": 4506,
+     "message": "Metal3 spacing < %d (met3.2)",
+     "value": 300,
+     "variants": "*"
+    }
+   ],
+   "met3.3c": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "cifspacing",
+     "layers": [
+      "m3_large_halo",
+      "m3_large_halo"
+     ],
+     "line": 4517,
+     "message": "Spacing of metal3 features attached to and within 0.40um of large metal3 < %d (met3.3c)",
+     "value": 400,
+     "variants": "(full)"
+    }
+   ],
+   "met3.3d": [
+    {
+     "args": [
+      "allm3,obsm3",
+      "400",
+      "touching_ok"
+     ],
+     "kind": "widespacing",
+     "layers": [
+      "allm3,m3fill"
+     ],
+     "line": 4512,
+     "message": "Metal3 > 3um spacing to unrelated m3 < %d (met3.3d)",
+     "value": 3005,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "allm3",
+      "400",
+      "touching_ok"
+     ],
+     "kind": "widespacing",
+     "layers": [
+      "obsm3"
+     ],
+     "line": 4514,
+     "message": "Metal3 > 3um spacing to unrelated m3 < %d (met3.3d)",
+     "value": 3005,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "met3.4": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "v2/m3",
+      "*m3,rm3"
+     ],
+     "line": 4497,
+     "message": "Metal3 overlap of via2 < %d (met3.4)",
+     "value": 25,
+     "variants": "*"
+    }
+   ],
+   "met3.6": [
+    {
+     "args": [
+      "300"
+     ],
+     "kind": "area",
+     "layers": [
+      "allm3,obsm3"
+     ],
+     "line": 4507,
+     "message": "Metal3 minimum area < %a (met3.6)",
+     "value": 240000,
+     "variants": "*"
+    }
+   ],
+   "met4.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "allm4,m4fill"
+     ],
+     "line": 4541,
+     "message": "Metal4 width < %d (met4.1)",
+     "value": 300,
+     "variants": "*"
+    }
+   ],
+   "met4.2": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allm4",
+      "allm4,obsm4,m4fill"
+     ],
+     "line": 4542,
+     "message": "Metal4 spacing < %d (met4.2)",
+     "value": 300,
+     "variants": "*"
+    }
+   ],
+   "met4.3 - via3.4": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "v3/m4",
+      "*m4,rm4"
+     ],
+     "line": 4530,
+     "message": "Metal4 overlap of via3 < %d (met4.3 - via3.4)",
+     "value": 5,
+     "variants": "*"
+    },
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mimcc/m4",
+      "*m4"
+     ],
+     "line": 4738,
+     "message": "Metal4 overlap of MiM cap contact in one direction < %d (met4.3 - via3.4)",
+     "value": 5,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "met4.4a": [
+    {
+     "args": [
+      "300"
+     ],
+     "kind": "area",
+     "layers": [
+      "allm4,obsm4"
+     ],
+     "line": 4543,
+     "message": "Metal4 minimum area < %a (met4.4a)",
+     "value": 240000,
+     "variants": "*"
+    }
+   ],
+   "met4.5a": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "cifspacing",
+     "layers": [
+      "m4_large_halo",
+      "m4_large_halo"
+     ],
+     "line": 4553,
+     "message": "Spacing of metal4 features attached to and within 0.40um of large metal4 < %d (met4.5a)",
+     "value": 400,
+     "variants": "(full)"
+    }
+   ],
+   "met4.5b": [
+    {
+     "args": [
+      "allm4,obsm4",
+      "400",
+      "touching_ok"
+     ],
+     "kind": "widespacing",
+     "layers": [
+      "allm4,m4fill"
+     ],
+     "line": 4548,
+     "message": "Metal4 > 3um spacing to unrelated m4 < %d (met4.5b)",
+     "value": 3005,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "allm4",
+      "400",
+      "touching_ok"
+     ],
+     "kind": "widespacing",
+     "layers": [
+      "obsm4"
+     ],
+     "line": 4550,
+     "message": "Metal4 > 3um spacing to unrelated m4 < %d (met4.5b)",
+     "value": 3005,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "met5.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "allm5,m5fill"
+     ],
+     "line": 4572,
+     "message": "Metal5 width < %d (met5.1)",
+     "value": 1600,
+     "variants": "*"
+    }
+   ],
+   "met5.2": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allm5",
+      "allm5,obsm5,m5fill"
+     ],
+     "line": 4573,
+     "message": "Metal5 spacing < %d (met5.2)",
+     "value": 1600,
+     "variants": "*"
+    }
+   ],
+   "met5.3 - via4.4": [
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "v4/m5",
+      "*m5,rm5"
+     ],
+     "line": 4563,
+     "message": "Metal5 overlap of via4 < %d (met5.3 - via4.4)",
+     "value": 120,
+     "variants": "*"
+    },
+    {
+     "args": [
+      "absence_illegal"
+     ],
+     "kind": "surround",
+     "layers": [
+      "mim2cc/m5",
+      "*m5"
+     ],
+     "line": 4770,
+     "message": "Metal5 overlap of MiM2 cap contact < %d (met5.3 - via4.4)",
+     "value": 120,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "met5.4": [
+    {
+     "args": [
+      "1600"
+     ],
+     "kind": "area",
+     "layers": [
+      "allm5,obsm5"
+     ],
+     "line": 4574,
+     "message": "Metal5 minimum area < %a (met5.4)",
+     "value": 4000000,
+     "variants": "*"
+    }
+   ],
+   "nsd.10b": [
+    {
+     "args": [
+      "150"
+     ],
+     "kind": "area",
+     "layers": [
+      "*nsd,*mvnsd"
+     ],
+     "line": 4156,
+     "message": "N-tap minimum area < 0.07011um^2 (nsd.10b)",
+     "value": 70110,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "nsd.5a": [
+    {
+     "args": [
+      "~(*nsd)/a",
+      "(*nsd)/a",
+      "125"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "(*pdiff)/a",
+      "~(*pdiff,*nsd)/a"
+     ],
+     "line": 4140,
+     "message": "P-Diffusion to N-tap spacing < %d across butted junction (nsd.5a)",
+     "value": 125,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "~(*mvnsd)/a",
+      "(*mvnsd)/a",
+      "125"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "(*mvpdiff)/a",
+      "~(*mvpdiff,*mvnsd)/a"
+     ],
+     "line": 4149,
+     "message": "MV P-Diffusion to MV N-tap spacing < %d across butted junction (nsd.5a)",
+     "value": 125,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "nsd.5b": [
+    {
+     "args": [
+      "~(*pdiff)/a",
+      "(*pdiff)/a",
+      "125"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "(*nsd)/a",
+      "~(*pdiff,*nsd)/a"
+     ],
+     "line": 4138,
+     "message": "P-Diffusion to N-tap spacing < %d across butted junction (nsd.5b)",
+     "value": 125,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "~(*mvpdiff)/a",
+      "(*mvpdiff)/a",
+      "125"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "(*mvnsd)/a",
+      "~(*mvpdiff,*mvnsd)/a"
+     ],
+     "line": 4147,
+     "message": "MV P-Diffusion to MV N-tap spacing < %d across butted junction (nsd.5b)",
+     "value": 125,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "nwell.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "allnwell"
+     ],
+     "line": 4055,
+     "message": "N-well width < %d (nwell.1)",
+     "value": 840,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "nwell.2a": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allnwell",
+      "allnwell"
+     ],
+     "line": 4056,
+     "message": "N-well spacing < %d (nwell.2a)",
+     "value": 1270,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "nwell.4": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "nwell_missing_tap"
+     ],
+     "line": 4059,
+     "message": "All nwells must contain metal-connected N+ taps (nwell.4)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "nwell.5a, 7": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "nwell_missing"
+     ],
+     "line": 4037,
+     "message": "N-well overlap of Deep N-well < 0.4um outside, 1.03um inside (nwell.5a, 7)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "nwell.7": [
+    {
+     "args": [
+      "surround_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allnwell",
+      "dnwell"
+     ],
+     "line": 4033,
+     "message": "Deep N-well spacing to N-well < %d (nwell.7)",
+     "value": 4500,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "nwell.8": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "cifspacing",
+     "layers": [
+      "mvnwell",
+      "lvnwell"
+     ],
+     "line": 4062,
+     "message": "Spacing of HV nwell to LV nwell < 2.0um (nwell.8)",
+     "value": 2000,
+     "variants": "(full)"
+    },
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "cifspacing",
+     "layers": [
+      "mvnwell",
+      "mvnwell"
+     ],
+     "line": 4064,
+     "message": "Spacing of HV nwell to HV nwell < 2.0um (nwell.8)",
+     "value": 2000,
+     "variants": "(full)"
+    }
+   ],
+   "photo.2": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "photo"
+     ],
+     "line": 4046,
+     "message": "Photodiode width < %d (photo.2)",
+     "value": 3000,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "photo.3": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "photo",
+      "photo"
+     ],
+     "line": 4047,
+     "message": "Photodiode spacing < %d (photo.3)",
+     "value": 5000,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "photo.4": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "photo",
+      "dnwell"
+     ],
+     "line": 4048,
+     "message": "Photodiode spacing to deep nwell < %d (photo.4)",
+     "value": 5300,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.11": [
+    {
+     "args": [],
+     "kind": "rect_only",
+     "layers": [
+      "allfets"
+     ],
+     "line": 4194,
+     "message": "No bends in transistors (poly.11)",
+     "value": null,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.13": [
+    {
+     "args": [
+      "mvnfet,mvnfetesd",
+      "0",
+      "0"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "mvndiff",
+      "mvnfet,mvnfetesd"
+     ],
+     "line": 4641,
+     "message": "MV NMOS minimum length < %d (poly.13)",
+     "value": 500,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "mvvaractor",
+      "0",
+      "0"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "mvnsd",
+      "mvvaractor"
+     ],
+     "line": 4644,
+     "message": "MV Varactor minimum length < %d (poly.13)",
+     "value": 500,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "mvpfet,mvpfetesd",
+      "0",
+      "0"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "mvpdiff",
+      "mvpfet,mvpfetesd"
+     ],
+     "line": 4647,
+     "message": "MV PMOS minimum length < %d (poly.13)",
+     "value": 500,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.1a": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "allpoly,polyfill"
+     ],
+     "line": 4178,
+     "message": "poly width < %d (poly.1a)",
+     "value": 150,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.1b": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "pfetlvt"
+     ],
+     "line": 4604,
+     "message": "LVT PMOS gate length < %d (poly.1b)",
+     "value": 350,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.2": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allpoly,polyfill",
+      "allpoly,polyfill"
+     ],
+     "line": 4179,
+     "message": "poly spacing < %d (poly.2)",
+     "value": 210,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "xhrpoly,uhrpoly,xpc",
+      "xhrpoly,uhrpoly,xpc"
+     ],
+     "line": 4197,
+     "message": "Distance between precision resistors < %d (poly.2)",
+     "value": 210,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.3": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "mrp1"
+     ],
+     "line": 4654,
+     "message": "mrp1 resistor width < %d (poly.3)",
+     "value": 330,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.4": [
+    {
+     "args": [
+      "corner_ok",
+      "allfets"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allpolynonfet,polyfill",
+      "*ndiff,*mvndiff,*ndiode,*nndiode,ndiffres,*ndiodelvt,*pdiff,*mvpdiff,*pdiode,pdiffres,*pdiodelvt,*pdiodehvt"
+     ],
+     "line": 4181,
+     "message": "poly spacing to Diffusion < %d (poly.4)",
+     "value": 75,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.5": [
+    {
+     "args": [
+      "corner_ok",
+      "var,varhvt,corenvar"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allpolynonfet,polyfill",
+      "*nsd"
+     ],
+     "line": 4606,
+     "message": "poly spacing to diffusion tap < %d (poly.5)",
+     "value": 55,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "corner_ok",
+      "corepvar"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allpolynonfet,polyfill",
+      "*psd"
+     ],
+     "line": 4608,
+     "message": "poly spacing to diffusion tap < %d (poly.5)",
+     "value": 55,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "corner_ok",
+      "mvvar"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allpolynonfet,polyfill",
+      "*mvnsd"
+     ],
+     "line": 4610,
+     "message": "poly spacing to diffusion tap < %d (poly.5)",
+     "value": 55,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "allpolynonfet,polyfill",
+      "*mvpsd"
+     ],
+     "line": 4612,
+     "message": "poly spacing to diffusion tap < %d (poly.5)",
+     "value": 55,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.6": [
+    {
+     "args": [
+      "~(nfet,npass,npd,scnfet,nfetlvt,nsonos)/a",
+      "*psd",
+      "300"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "*psd",
+      "*ndiff"
+     ],
+     "line": 4615,
+     "message": "Butting P-tap spacing to NMOS gate < %d (poly.6)",
+     "value": 300,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "~(pfet,ppu,scpfet,scpfethvt,pfetlvt,pfetmvt)/a",
+      "*nsd",
+      "300"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "*nsd",
+      "*pdiff"
+     ],
+     "line": 4617,
+     "message": "Butting N-tap spacing to PMOS gate < %d (poly.6)",
+     "value": 300,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "~(mvnfet,mvnfetesd,mvnnfet,nnfet)/a",
+      "*mvpsd",
+      "300"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "*mvpsd",
+      "*mvndiff"
+     ],
+     "line": 4619,
+     "message": "Butting MV P-tap spacing to MV NMOS gate < %d (poly.6)",
+     "value": 300,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "~(mvpfet,mvpfetesd)/a",
+      "*mvnsd",
+      "300"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "*mvnsd",
+      "*mvpdiff"
+     ],
+     "line": 4621,
+     "message": "Butting MV N-tap spacing to MV PMOS gate < %d (poly.6)",
+     "value": 300,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.7": [
+    {
+     "args": [],
+     "kind": "overhang",
+     "layers": [
+      "*ndiff,rndiff",
+      "nfet,scnfet,npd,npass,nsonos"
+     ],
+     "line": 4187,
+     "message": "N-Diffusion overhang of nFET < %d (poly.7)",
+     "value": 250,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "overhang",
+     "layers": [
+      "*mvndiff,mvrndiff",
+      "mvnfet,mvnnfet,nnfet"
+     ],
+     "line": 4188,
+     "message": "N-Diffusion overhang of nFET < %d (poly.7)",
+     "value": 250,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "overhang",
+     "layers": [
+      "*pdiff,rpdiff",
+      "pfet,scpfet,ppu"
+     ],
+     "line": 4190,
+     "message": "P-Diffusion overhang of pmos < %d (poly.7)",
+     "value": 250,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "overhang",
+     "layers": [
+      "*mvpdiff,mvrpdiff",
+      "mvpfet,mvpfetesd"
+     ],
+     "line": 4191,
+     "message": "P-Diffusion overhang of pmos < %d (poly.7)",
+     "value": 250,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.8": [
+    {
+     "args": [],
+     "kind": "overhang",
+     "layers": [
+      "*poly",
+      "allfetsstd,allfetsspecial"
+     ],
+     "line": 4192,
+     "message": "poly overhang of transistor < %d (poly.8)",
+     "value": 130,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "overhang",
+     "layers": [
+      "*poly",
+      "allfetscore"
+     ],
+     "line": 4193,
+     "message": "poly overhang of SRAM core transistor < %d (poly.8)",
+     "value": 110,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "poly.9": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "npres",
+      "*nsd"
+     ],
+     "line": 4185,
+     "message": "poly resistor spacing to N-tap < %d (poly.9)",
+     "value": 480,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "xhrpoly,uhrpoly,xpc",
+      "alldiff"
+     ],
+     "line": 4665,
+     "message": "xhrpoly/uhrpoly resistor spacing to diffusion < %d (poly.9)",
+     "value": 480,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mrp1,xhrpoly,uhrpoly,xpc",
+      "allfets"
+     ],
+     "line": 4668,
+     "message": "Poly resistor spacing to poly < %d (poly.9)",
+     "value": 480,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "xhrpoly,uhrpoly,xpc",
+      "*poly"
+     ],
+     "line": 4671,
+     "message": "Poly resistor spacing to poly < %d (poly.9)",
+     "value": 480,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mrp1",
+      "*poly"
+     ],
+     "line": 4674,
+     "message": "Poly resistor spacing to poly < %d (poly.9)",
+     "value": 480,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mrp1,xhrpoly,uhrpoly,xpc",
+      "alldiff"
+     ],
+     "line": 4677,
+     "message": "Poly resistor spacing to diffusion < %d (poly.9)",
+     "value": 480,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "psd.10b": [
+    {
+     "args": [
+      "150"
+     ],
+     "kind": "area",
+     "layers": [
+      "*psd,*mvpsd"
+     ],
+     "line": 4157,
+     "message": "P-tap minimum area < 0.07011um^2 (psd.10b)",
+     "value": 70110,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "psd.5a": [
+    {
+     "args": [
+      "~(*psd)/a",
+      "(*psd)/a",
+      "125"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "(*ndiff)/a",
+      "~(*ndiff,*psd)/a"
+     ],
+     "line": 4136,
+     "message": "N-Diffusion to P-tap spacing < %d across butted junction (psd.5a)",
+     "value": 125,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "~(*mvpsd)/a",
+      "(*mvpsd)/a",
+      "125"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "(*mvndiff)/a",
+      "~(*mvndiff,*mvpsd)/a"
+     ],
+     "line": 4145,
+     "message": "MV N-Diffusion to MV P-tap spacing < %d across butted junction (psd.5a)",
+     "value": 125,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "psd.5b": [
+    {
+     "args": [
+      "~(*ndiff)/a",
+      "(*ndiff)/a",
+      "125"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "(*psd)/a",
+      "~(*ndiff,*psd)/a"
+     ],
+     "line": 4134,
+     "message": "N-Diffusion to P-tap spacing < %d across butted junction (psd.5b)",
+     "value": 125,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [
+      "~(*mvndiff)/a",
+      "(*mvndiff)/a",
+      "125"
+     ],
+     "kind": "edge4way",
+     "layers": [
+      "(*mvpsd)/a",
+      "~(*mvndiff,*mvpsd)/a"
+     ],
+     "line": 4143,
+     "message": "MV N-Diffusion to MV P-tap spacing < %d across butted junction (psd.5b)",
+     "value": 125,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "rdl.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "metrdl"
+     ],
+     "line": 4582,
+     "message": "RDL width < %d (rdl.1)",
+     "value": 10000,
+     "variants": "(full)"
+    }
+   ],
+   "rdl.2": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "metrdl",
+      "metrdl"
+     ],
+     "line": 4583,
+     "message": "RDL spacing < %d (rdl.2)",
+     "value": 10000,
+     "variants": "(full)"
+    }
+   ],
+   "rdl.3": [
+    {
+     "args": [
+      "absence_ok"
+     ],
+     "kind": "surround",
+     "layers": [
+      "glass",
+      "metrdl"
+     ],
+     "line": 4584,
+     "message": "RDL must surround glass cut by %d (rdl.3)",
+     "value": 10750,
+     "variants": "(full)"
+    }
+   ],
+   "rdl.6": [
+    {
+     "args": [
+      "surround_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "padl",
+      "metrdl"
+     ],
+     "line": 4585,
+     "message": "RDL spacing to unrelated pad < %d (rdl.6)",
+     "value": 19660,
+     "variants": "(full)"
+    }
+   ],
+   "rpm.3 + rpm.6 + nsd.5a": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "xhrpoly,uhrpoly,xpc",
+      "allndifflv,allndiffmv"
+     ],
+     "line": 4204,
+     "message": "Distance from precision resistor to N+ diffusion < %d (rpm.3 + rpm.6 + nsd.5a)",
+     "value": 525,
+     "variants": "(fast)"
+    },
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "rpm_nsd_check"
+     ],
+     "line": 4216,
+     "message": "Distance from precision resistor to N+ diffusion < 0.525um (rpm.3 + rpm.6 + nsd.5a)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "rpm.3 + rpm.7": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "xhrpoly,uhrpoly,xpc",
+      "*poly"
+     ],
+     "line": 4206,
+     "message": "Distance from precision resistor to unrelated poly < %d (rpm.3 + rpm.7)",
+     "value": 400,
+     "variants": "(fast)"
+    },
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "rpm_poly_check"
+     ],
+     "line": 4218,
+     "message": "Distance from precision resistor to unrelated poly < 0.4um (rpm.3 + rpm.7)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "rpm.3 + rpm.9 + hvntm.3": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "xhrpoly,uhrpoly,xpc",
+      "allndiffmvnontap"
+     ],
+     "line": 4208,
+     "message": "Distance from precision resistor to MV N+ device < %d (rpm.3 + rpm.9 + hvntm.3)",
+     "value": 585,
+     "variants": "(fast)"
+    },
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "rpm_hvntm_check"
+     ],
+     "line": 4220,
+     "message": "Distance from precision resistor to MV N+ device < 0.585um (rpm.3 + rpm.9 + hvntm.3)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "rpm.7 + rpm.3": [
+    {
+     "args": [
+      "touching_illegal"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "xhrpoly,uhrpoly,xpc",
+      "*poly,allfets,mrp1,rmp"
+     ],
+     "line": 4199,
+     "message": "Distance from precision resistor to poly < %d (rpm.7 + rpm.3)",
+     "value": 400,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "tunm.6a": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "dnwell_missing"
+     ],
+     "line": 4039,
+     "message": "SONOS nFET must be in Deep N-well (tunm.6a)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "tunm.8": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "bbox_missing"
+     ],
+     "line": 4685,
+     "message": "SONOS transistor must be in cell with abutment box (tunm.8)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "var.1": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "var,varhvt,mvvar"
+     ],
+     "line": 4699,
+     "message": "Varactor length < %d (var.1)",
+     "value": 180,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "var.2": [
+    {
+     "args": [],
+     "kind": "extend",
+     "layers": [
+      "var,varhvt,mvvar",
+      "*poly"
+     ],
+     "line": 4700,
+     "message": "Varactor width < %d (var.2)",
+     "value": 1000,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "var.4": [
+    {
+     "args": [],
+     "kind": "overhang",
+     "layers": [
+      "*nsd",
+      "var,varhvt"
+     ],
+     "line": 4693,
+     "message": "N-Tap overhang of Varactor < %d (var.4)",
+     "value": 250,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "overhang",
+     "layers": [
+      "*mvnsd",
+      "mvvar"
+     ],
+     "line": 4696,
+     "message": "N-Tap overhang of Varactor < %d (var.4)",
+     "value": 250,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "varac.5": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "var_poly_no_nwell"
+     ],
+     "line": 4703,
+     "message": "N-well overlap of varactor poly < 0.15um (varac.5)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "varac.7": [
+    {
+     "args": [
+      "bend_illegal"
+     ],
+     "kind": "cifmaxwidth",
+     "layers": [
+      "pdiff_in_varactor_well"
+     ],
+     "line": 4706,
+     "message": "Varactor N-well must not contain P+ diffusion (varac.7)",
+     "value": 0,
+     "variants": "(full)"
+    }
+   ],
+   "via.1a + 2 * via.4a": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "v1/m1"
+     ],
+     "line": 4453,
+     "message": "Via1 width < %d (via.1a + 2 * via.4a)",
+     "value": 260,
+     "variants": "*"
+    }
+   ],
+   "via.2 - 2 * via.4a": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "v1",
+      "v1"
+     ],
+     "line": 4454,
+     "message": "Via1 spacing < %d (via.2 - 2 * via.4a)",
+     "value": 60,
+     "variants": "*"
+    }
+   ],
+   "via.5a - via.4a": [
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "v1/m1",
+      "*m1,rm1"
+     ],
+     "line": 4455,
+     "message": "Metal1 overlap of Via1 < %d in one direction (via.5a - via.4a)",
+     "value": 30,
+     "variants": "*"
+    }
+   ],
+   "via2.1a + 2 * via2.4": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "v2/m2"
+     ],
+     "line": 4491,
+     "message": "via2 width < %d (via2.1a + 2 * via2.4)",
+     "value": 280,
+     "variants": "*"
+    }
+   ],
+   "via2.2 - 2 * via2.4": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "v2",
+      "v2"
+     ],
+     "line": 4493,
+     "message": "via2 spacing < %d (via2.2 - 2 * via2.4)",
+     "value": 120,
+     "variants": "*"
+    }
+   ],
+   "via2.4a - via2.4": [
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "v2/m2",
+      "*m2,rm2"
+     ],
+     "line": 4495,
+     "message": "Metal2 overlap of via2 < %d in one direction (via2.4a - via2.4)",
+     "value": 45,
+     "variants": "*"
+    }
+   ],
+   "via3.1 + 2 * via3.4": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "v3/m3"
+     ],
+     "line": 4526,
+     "message": "via3 width < %d (via3.1 + 2 * via3.4)",
+     "value": 320,
+     "variants": "*"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "mimcc/c1"
+     ],
+     "line": 4736,
+     "message": "MiM cap contact width < %d (via3.1 + 2 * via3.4)",
+     "value": 320,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "via3.2 - 2 * via3.4": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "v3",
+      "v3"
+     ],
+     "line": 4527,
+     "message": "via3 spacing < %d (via3.2 - 2 * via3.4)",
+     "value": 80,
+     "variants": "*"
+    },
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mimcc",
+      "mimcc"
+     ],
+     "line": 4737,
+     "message": "MiM cap contact spacing < %d (via3.2 - 2 * via3.4)",
+     "value": 80,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "via3.5 - via3.4": [
+    {
+     "args": [
+      "directional"
+     ],
+     "kind": "surround",
+     "layers": [
+      "v3/m3",
+      "*m3,rm3"
+     ],
+     "line": 4528,
+     "message": "Metal3 overlap of via3 in one direction < %d (via3.5 - via3.4)",
+     "value": 30,
+     "variants": "*"
+    }
+   ],
+   "via4.1 + 2 * via4.4": [
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "v4/m4"
+     ],
+     "line": 4561,
+     "message": "via4 width < %d (via4.1 + 2 * via4.4)",
+     "value": 1180,
+     "variants": "*"
+    },
+    {
+     "args": [],
+     "kind": "width",
+     "layers": [
+      "mim2cc/c2"
+     ],
+     "line": 4767,
+     "message": "MiM2 cap contact width < %d (via4.1 + 2 * via4.4)",
+     "value": 1180,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "via4.2 - 2 * via4.4": [
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "v4",
+      "v4"
+     ],
+     "line": 4562,
+     "message": "via4 spacing < %d (via4.2 - 2 * via4.4)",
+     "value": 420,
+     "variants": "*"
+    },
+    {
+     "args": [
+      "touching_ok"
+     ],
+     "kind": "spacing",
+     "layers": [
+      "mim2cc",
+      "mim2cc"
+     ],
+     "line": 4768,
+     "message": "MiM2 cap contact spacing < %d (via4.2 - 2 * via4.4)",
+     "value": 420,
+     "variants": "(fast),(full)"
+    }
+   ],
+   "x.2": [
+    {
+     "args": [],
+     "kind": "angles",
+     "layers": [
+      "allactive"
+     ],
+     "line": 4159,
+     "message": "Only 90 degree angles permitted on diff and tap (x.2)",
+     "value": 90,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "angles",
+     "layers": [
+      "allpoly,polyfill"
+     ],
+     "line": 4225,
+     "message": "Only 90 degree angles permitted on poly (x.2)",
+     "value": 90,
+     "variants": "(fast),(full)"
+    },
+    {
+     "args": [],
+     "kind": "angles",
+     "layers": [
+      "*locali,rli"
+     ],
+     "line": 4407,
+     "message": "Only 90 degree angles permitted on local interconnect (x.2)",
+     "value": 90,
+     "variants": "*"
+    },
+    {
+     "args": [],
+     "kind": "angles",
+     "layers": [
+      "coreli"
+     ],
+     "line": 4408,
+     "message": "Only 45 degree angles permitted on local interconnect in SRAM cell (x.2)",
+     "value": 45,
+     "variants": "*"
+    }
+   ],
+   "x.3a": [
+    {
+     "args": [],
+     "kind": "angles",
+     "layers": [
+      "allm1,m1fill"
+     ],
+     "line": 4433,
+     "message": "Only 45 and 90 degree angles permitted on metal1 (x.3a)",
+     "value": 45,
+     "variants": "*"
+    },
+    {
+     "args": [],
+     "kind": "angles",
+     "layers": [
+      "allm2"
+     ],
+     "line": 4471,
+     "message": "Only 45 and 90 degree angles permitted on metal2 (x.3a)",
+     "value": 45,
+     "variants": "*"
+    },
+    {
+     "args": [],
+     "kind": "angles",
+     "layers": [
+      "allm3"
+     ],
+     "line": 4509,
+     "message": "Only 45 and 90 degree angles permitted on metal3 (x.3a)",
+     "value": 45,
+     "variants": "*"
+    },
+    {
+     "args": [],
+     "kind": "angles",
+     "layers": [
+      "allm4"
+     ],
+     "line": 4545,
+     "message": "Only 45 and 90 degree angles permitted on metal4 (x.3a)",
+     "value": 45,
+     "variants": "*"
+    },
+    {
+     "args": [],
+     "kind": "angles",
+     "layers": [
+      "allm5"
+     ],
+     "line": 4576,
+     "message": "Only 45 and 90 degree angles permitted on metal5 (x.3a)",
+     "value": 45,
+     "variants": "*"
+    }
+   ]
+  },
+  "source": {
+   "path": "volare/sky130/versions/fa87f8f4bbcc7255b6f0c0fb506960f531ae2392/sky130A/libs.tech/magic/sky130A.tech",
+   "sha1": "5cecece06be4a20a6dfa8af54de7c94dfaed32dc"
+  },
+  "unit": "nm (areas nm\u00b2)"
+ }
+}

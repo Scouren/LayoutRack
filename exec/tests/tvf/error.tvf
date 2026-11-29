@@ -1,0 +1,11 @@
+#!tvf
+# A Tcl error inside a check body ends the file: what came before it stays.
+tvf::set_disclaimer ""
+tvf::LAYER met1 31
+proc positive {v} {
+    if {$v <= 0} { error "rule value $v is not positive" }
+    return $v
+}
+tvf::RULECHECK met1.W { tvf::OUTLAYER INT met1 < [positive 0.14] }
+tvf::RULECHECK met1.S { tvf::OUTLAYER EXT met1 < [positive 0] }
+tvf::LAYER never 1

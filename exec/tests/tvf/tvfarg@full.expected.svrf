@@ -1,0 +1,12 @@
+
+LAYER met1 31
+met1.W {
+    INT met1 < 0.14
+}
+met1.S {
+    EXT met1 < 0.14
+}
+met1.A {
+    AREA met1 < 0.083
+}
+// a 2026 release

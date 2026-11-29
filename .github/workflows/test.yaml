@@ -1,0 +1,40 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@9383ce2bf08796b65508822f5982f49151badc4e # main
+
+      # The core, its unit tests and the lint gate (zig fmt, lint/perf_tidy.py).
+      - name: Zig tests
+        run: nix develop --command zig build test -j2
+
+      # The sandboxed mruby and Tcl hosts, and that they build for every release target.
+      - name: Deck interpreters
+        run: nix develop --command sh -c 'cd exec && zig build test -j2 && zig build cross -j2'
+
+      # No PDK is installed here: tests that need one skip and say so.
+      - name: Python tests
+        run: |
+          nix develop --command sh -c '
+            zig build py -j2 && cd python &&
+            for t in test_layoutrack test_runs test_builder test_provenance test_sources test_pdk test_audit test_lvs_svrf; do
+              echo "== $t"; python3 $t.py || exit 1
+            done'

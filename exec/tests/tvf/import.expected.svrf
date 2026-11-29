@@ -1,0 +1,11 @@
+
+LAYOUT PATH imp.gds
+LAYER met1 31
+LAYER met2 32
+both = met1 AND met2
+// an imported comment
+both.A {
+    @ overlap area
+    AREA both < 0.1
+}
+ CONNECT met1 met2 

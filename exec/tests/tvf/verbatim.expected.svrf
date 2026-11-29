@@ -1,0 +1,19 @@
+
+LAYER met1 31
+
+// kept as written: $notavar [notacmd]
+met1.A { @ met1 area  below 0.083
+  AREA met1 < 0.083 }
+
+VARIABLE lim 0.14
+met1.E { LENGTH met1 < 0.2 }
+// blocked was 0
+met1.W {
+  INT met1 < 0.14
+}
+met1.S {
+EXT met1 < 0.14
+}
+TVF FUNCTION noop [/*
+  proc noop {} {}
+*/]

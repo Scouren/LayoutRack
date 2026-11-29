@@ -1,0 +1,8 @@
+.{
+    .name = .layoutrack_exec,
+    .version = "0.0.0",
+    .fingerprint = 0xecabf4ad357da436,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{},
+    .paths = .{ "build.zig", "build.zig.zon", "src", "vendor", "tools", "tests" },
+}

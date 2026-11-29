@@ -1,0 +1,8 @@
+#!tvf
+# A helper read with Tcl source shares this file's interpreter.
+tvf::set_disclaimer ""
+set prefix chip
+source sourced_helper.tcl
+tvf::LAYER met1 31
+helper_rule met1 0.14
+tvf::// helper said $helper_state

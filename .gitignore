@@ -1,0 +1,14 @@
+# Build outputs
+.zig-cache/
+zig-out/
+exec/.zig-cache/
+exec/zig-out/
+/main
+# The compiled extension (built by `zig build py`)
+python/layoutrack/_core*.so
+python/layoutrack/_core*.pyd
+__pycache__/
+*.pyc
+# The documentation site (mdBook output)
+/_site/
+# Licensed material and working notes never belong here: they live in ../LayoutRack-private/

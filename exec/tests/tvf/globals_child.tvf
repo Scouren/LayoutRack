@@ -1,0 +1,13 @@
+#!tvf
+# lrack-parent: globals.tvf
+# Its own interpreter: only the global-variable table comes from globals.tvf.
+tvf::echo_svrf 1
+tvf::// begin globals_child
+tvf::// child sees [tvf::get_global_variable width] [info exists local_only] [tvf::exists_global_variable after_include]
+if {[tvf::get_global_variable "rules(met1, W)"]} {
+    tvf::RULECHECK met1.W { tvf::OUTLAYER INT met1 < [tvf::get_global_variable width] }
+}
+if {[tvf::get_global_variable rules met1 S]} {
+    tvf::RULECHECK met1.S { tvf::OUTLAYER EXT met1 < 0.14 }
+}
+tvf::// end globals_child

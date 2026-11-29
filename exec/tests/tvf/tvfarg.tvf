@@ -1,0 +1,20 @@
+#!tvf
+# Branches on the TVF argument (none, fast, full) and on the Calibre version.
+tvf::set_disclaimer ""
+set mode [tvf::get_tvf_arg]
+tvf::LAYER met1 31
+set ops {W "INT met1 < 0.14" S "EXT met1 < 0.14" A "AREA met1 < 0.083"}
+switch -- $mode {
+    fast { set checks {W} }
+    full { set checks {W S A} }
+    default {
+        set checks {}
+        tvf::// no mode given
+    }
+}
+foreach c $checks {
+    tvf::RULECHECK met1.$c { tvf::OUTLAYER [dict get $ops $c] }
+}
+if {[string match 2026.* [tvf::get_calibre_version]]} {
+    tvf::// a 2026 release
+}

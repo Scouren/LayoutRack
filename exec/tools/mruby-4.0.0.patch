@@ -1,0 +1,27 @@
+--- include/mruby/throw.h
++++ include/mruby/throw.h
+@@ -57,7 +57,7 @@
+ #if defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
+ #define MRB_SETJMP _setjmp
+ #define MRB_LONGJMP _longjmp
+-#elif defined(__MINGW64__) && !defined(_M_ARM64) && defined(__GNUC__) && __GNUC__ >= 4
++#elif defined(__MINGW64__) && !defined(_M_ARM64) && !defined(__clang__) && defined(__GNUC__) && __GNUC__ >= 4
+ #define MRB_SETJMP __builtin_setjmp
+ #define MRB_LONGJMP __builtin_longjmp
+ #else
+--- src/allocf.c
++++ src/allocf.c
+@@ -22,6 +22,8 @@
+  * See doc/guides/memory.md for detail.
+  */
+ 
++/* LayoutRack: the host defines its own (a memory cap) when MRB_NO_DEFAULT_ALLOCF is set. */
++#ifndef MRB_NO_DEFAULT_ALLOCF
+ void*
+ mrb_basic_alloc_func(void *p, size_t size)
+ {
+@@ -35,3 +37,4 @@
+     return realloc(p, size);
+   }
+ }
++#endif

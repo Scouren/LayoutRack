@@ -1,0 +1,25 @@
+#!tvf
+# Text written as is, raw output, a blocked stretch, and the indentation of check bodies.
+tvf::set_disclaimer ""
+tvf::echo_svrf 0
+tvf::LAYER met1 31
+tvf::VERBATIM {
+// kept as written: $notavar [notacmd]
+met1.A { @ met1 area \
+         below 0.083
+  AREA met1 < 0.083 }
+}
+tvf::output_to_svrf "VARIABLE lim [expr {2 * 0.07}]"
+tvf::echo_to_svrf_file "met1.E { LENGTH met1 < 0.2 }"
+tvf::do_echo_svrf "only to the echo"
+tvf::block_transcript
+tvf::LAYER hidden 99
+tvf::unblock_transcript
+tvf::// blocked was [tvf::is_transcript_blocked]
+tvf::set_rule_check_indentation "  "
+tvf::RULECHECK met1.W { tvf::OUTLAYER INT met1 < 0.14 }
+tvf::set_rule_check_indentation ""
+tvf::RULECHECK met1.S { tvf::OUTLAYER EXT met1 < 0.14 }
+tvf::TVF FUNCTION noop {[/*
+  proc noop {} {}
+*/]}

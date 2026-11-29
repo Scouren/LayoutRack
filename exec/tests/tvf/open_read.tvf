@@ -1,0 +1,10 @@
+#!tvf
+# Reading a data file beside the deck is allowed: gets, read, eof, close.
+set f [open open_read.txt]
+set n 0
+while {[gets $f line] >= 0} { incr n; tvf::// line $n $line }
+close $f
+set f [open open_read.txt r]
+set all [read -nonewline $f]
+tvf::// all [string length $all] [eof $f]
+close $f

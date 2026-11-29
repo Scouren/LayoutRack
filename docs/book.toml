@@ -1,0 +1,8 @@
+[book]
+title = "LayoutRack"
+description = "LayoutRack: physical-verification rule decks translated between tools"
+language = "en"
+src = "."
+
+[build]
+build-dir = "../_site"

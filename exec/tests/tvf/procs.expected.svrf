@@ -1,0 +1,18 @@
+
+LAYER poly 66
+LAYER diff 65
+LAYER cont 67
+poly.S {
+    @ poly spacing < 0.21
+    EXT poly < 0.21
+}
+diff.S {
+    @ diff spacing < 0.27
+    EXT diff < 0.27
+}
+cont.S {
+    @ cont spacing < 0.17
+    close = cont INTERACT poly
+    EXT close < 0.17
+}
+// 2 rule procs called

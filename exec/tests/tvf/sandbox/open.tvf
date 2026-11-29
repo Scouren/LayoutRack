@@ -1,0 +1,3 @@
+#!tvf
+# Sandbox: reading through open is refused too.
+set f [open ../../../../../../../../etc/hostname]

@@ -1,0 +1,14 @@
+#!tvf
+# Every tvf:: command imported, then used bare.
+namespace import tvf::*
+set_disclaimer ""
+LAYOUT PATH "imp.gds"
+LAYER met1 31
+layer met2 32
+SETLAYER both = met1 AND met2
+// an imported comment
+RULECHECK both.A {
+    @ overlap area
+    OUTLAYER AREA both < 0.1
+}
+VERBATIM { CONNECT met1 met2 }

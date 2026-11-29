@@ -1,0 +1,17 @@
+
+LAYER nwell 64
+LAYER pwell 44
+LAYER diff 65
+nwell_big = SIZE nwell BY 0.36
+wells = nwell OR pwell
+nw_core = nwell NOT INTERACT pwell
+ndiff = diff NOT nw_core
+// nw_core is nwell NOT INTERACT pwell
+// ndiff is diff NOT nw_core
+// wells is nwell OR pwell
+// nwell_big is SIZE nwell BY 0.36
+nwell.ENC {
+    inner = diff AND nwell
+    ENC inner nwell < 0.19999999999999998
+}
+// all inner nw_core ndiff wells nwell_big

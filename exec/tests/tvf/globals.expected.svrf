@@ -1,0 +1,8 @@
+
+LAYOUT PATH none.gds
+LAYOUT PRIMARY top
+LAYOUT SYSTEM GDSII
+DRC RESULTS DATABASE globals.rdb ASCII
+LAYER met1 31
+INCLUDE globals_child.tvf
+// main sees 0 0

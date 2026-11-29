@@ -1,0 +1,18 @@
+#!tvf
+# Layer assignments: computed values, a nested assignment, the name and expression queries.
+tvf::set_disclaimer ""
+tvf::layer nwell 64
+tvf::layer pwell 44
+tvf::LAYER diff 65
+set grow [expr {0.18 * 2}]
+tvf::SETLAYER nwell_big = SIZE nwell BY $grow
+tvf::setlayer wells = nwell OR pwell
+tvf::SETLAYER ndiff = diff NOT [tvf::SETLAYER nw_core = nwell NOT INTERACT pwell]
+foreach name [tvf::SETLAYER -getnames -global] {
+    tvf::// $name is [tvf::SETLAYER $name -getexpr]
+}
+tvf::RULECHECK nwell.ENC {
+    tvf::SETLAYER inner = diff AND [expr {1 ? "nwell" : "pwell"}]
+    tvf::OUTLAYER ENC inner nwell < [expr {0.18 + 0.02}]
+}
+tvf::// all [tvf::SETLAYER -getnames -local]

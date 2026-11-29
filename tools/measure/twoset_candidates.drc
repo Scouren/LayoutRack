@@ -1,0 +1,40 @@
+# KLayout forms of Magic's two-set `spacing`, one report category per "rule|form"
+# (tools/measure/twoset.sh). -rd dir=OUTDIR. A form is a list of expressions, all output
+# under its name.
+d = 0.1.um
+source($dir + "/twoset.gds")
+report("twoset", $dir + "/kl.lyrdb")
+a = input(1, 0); b = input(2, 0); c = input(3, 0); e = input(4, 0)
+sets = {  # rule => [x, y, relation]
+  "r_a_b" => [a, b, :disjoint], "r_a_ab" => [a, a | b, :a_in_b], "r_ab_a" => [a | b, a, :b_in_a],
+  "r_ac_bc" => [a | c, b | c, :partial], "r_a_a" => [a, a, :same], "r_a_e" => [a, e, :disjoint],
+}
+sets.each do |rule, (x, y, rel)|
+  xo = x - y; yo = y - x;
+  forms = {
+    "SEP" => [x.separation(y, d, euclidian, transparent)],
+    "SEPN" => [x.separation(y, d, euclidian)],
+    "TCH" => [x.interacting(y)],
+    "EDG" => [x.edges & y.edges],
+    "TCH2" => [xo.interacting(yo)],
+    "CORN" => [xo.interacting(yo) - xo.interacting(xo.edges & yo.edges)],
+    "S" => [x.space(d, euclidian, transparent)],
+    "CS" => [(x | y).space(0.001.um, euclidian, transparent)],
+    "SEP+CS" => [x.separation(y, d, euclidian, transparent), (x | y).space(0.001.um, euclidian, transparent)],
+    "S+CS" => [x.space(d, euclidian, transparent), (x | y).space(0.001.um, euclidian, transparent)],
+    "SEP+TCH2" => [x.separation(y, d, euclidian, transparent), xo.interacting(yo)],
+    "CSM" => [DRC::DRCLayer::new(self, (x | y).data.merged(true, 0)).space(0.001.um, euclidian, transparent)],
+    "OK+CSM" => [x.separation(y, d, euclidian, transparent), DRC::DRCLayer::new(self, (x | y).data.merged(true, 0)).space(0.001.um, euclidian, transparent)],
+    "OK" => [rel == :same ? x.space(d, euclidian, transparent) : x.separation(y, d, euclidian, transparent)],
+    "ILL" => [rel == :same ? x.space(d, euclidian, transparent) : x.separation(y, d, euclidian, transparent),
+              {disjoint: [x & y, x.edges & y.edges], a_in_b: [x.edges & yo.edges], b_in_a: [xo.edges & y.edges],
+               partial: [xo.edges & yo.edges], same: []}[rel]].flatten,
+    "SEPN+AND+EDG" => [x.separation(y, d, euclidian), x & y, x.edges & y.edges],
+  }
+  forms.each do |n, fs|
+    fs.flatten.each do |r|
+      r = r.polygons if r.data.is_a?(RBA::EdgePairs)
+      r.output(rule + "|" + n)
+    end
+  end
+end

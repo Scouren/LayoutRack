@@ -1,0 +1,98 @@
+{
+ "note": "Snapshot of SpiceRack main:python/sprack/pdks/sky130A.json layout.{grid_nm,layers}, taken when SpiceRack moved layout knowledge to LayoutRack; test_pdk checks LayoutRack layer table against it.",
+ "grid_nm": 5,
+ "layers": {
+  "dnwell": [
+   64,
+   18
+  ],
+  "nwell": [
+   64,
+   20
+  ],
+  "diff": [
+   65,
+   20
+  ],
+  "tap": [
+   65,
+   44
+  ],
+  "poly": [
+   66,
+   20
+  ],
+  "licon1": [
+   66,
+   44
+  ],
+  "li1": [
+   67,
+   20
+  ],
+  "mcon": [
+   67,
+   44
+  ],
+  "met1": [
+   68,
+   20
+  ],
+  "via": [
+   68,
+   44
+  ],
+  "met2": [
+   69,
+   20
+  ],
+  "via2": [
+   69,
+   44
+  ],
+  "met3": [
+   70,
+   20
+  ],
+  "via3": [
+   70,
+   44
+  ],
+  "met4": [
+   71,
+   20
+  ],
+  "via4": [
+   71,
+   44
+  ],
+  "met5": [
+   72,
+   20
+  ],
+  "capm": [
+   89,
+   44
+  ],
+  "rpm": [
+   86,
+   20
+  ],
+  "nsdm": [
+   93,
+   44
+  ],
+  "psdm": [
+   94,
+   20
+  ],
+  "npc": [
+   95,
+   20
+  ],
+  "prBoundary": [
+   235,
+   4
+  ]
+ }
+}

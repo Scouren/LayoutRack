@@ -1,0 +1,29 @@
+# Phase 0: KLayout's check semantics on tools/fixtures.py's cases, one category per option.
+#   klayout -b -r klayout_variants.drc -rd input=fixtures.gds -rd report=out.lyrdb
+source($input, "top")
+report("variants", $report)
+deep
+m1 = input(68, 20)
+outer = input(1, 0)
+inner = input(2, 0)
+
+m1.width(0.14).output("W.default")
+m1.width(0.14, euclidian).output("W.euclid")
+m1.width(0.14, square).output("W.square")
+m1.width(0.14, projection).output("W.proj")
+
+m1.space(0.14).output("S.default")
+m1.space(0.14, euclidian).output("S.euclid")
+m1.space(0.14, square).output("S.square")
+m1.space(0.14, projection).output("S.proj")
+m1.space(0.14, transparent).output("S.transparent")
+m1.isolated(0.14).output("S.isolated")
+m1.notch(0.14).output("S.notch")
+
+outer.enclosing(inner, 0.06).output("E.default")
+outer.enclosing(inner, 0.06, square).output("E.square")
+outer.enclosing(inner, 0.06, projection).output("E.proj")
+inner.not_inside(outer).output("E.not_inside")
+
+m1.with_area(0..0.083).output("A.range")
+m1.with_area(nil, 0.083).output("A.nil_max")

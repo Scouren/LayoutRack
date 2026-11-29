@@ -1,0 +1,244 @@
+{
+  "name": "ihp-sg13g2",
+  "aliases": [
+    "ihp",
+    "sg13g2",
+    "ihp_sg13g2",
+    "ihp-open-pdk"
+  ],
+  "probes": [
+    "{root}/{name}"
+  ],
+  "grid_nm": 5,
+  "decks": {
+    "drc": {
+      "klayout": "libs.tech/klayout/tech/drc/ihp-sg13g2.drc",
+      "magic": "libs.tech/magic/ihp-sg13g2.tech"
+    },
+    "lvs": {
+      "klayout": "libs.tech/klayout/tech/lvs/sg13g2.lvs",
+      "netgen": "libs.tech/netgen/ihp-sg13g2_setup.tcl"
+    },
+    "magic": {
+      "rc": "libs.tech/magic/ihp-sg13g2.magicrc"
+    },
+    "pex": {
+      "magic": "libs.tech/magic/ihp-sg13g2.magicrc"
+    },
+    "antenna": {
+      "klayout": "libs.tech/klayout/tech/drc/rule_decks/antenna.drc"
+    },
+    "density": {
+      "klayout": "libs.tech/klayout/tech/drc/rule_decks/density.drc",
+      "magic": "libs.tech/magic/check_density.py"
+    }
+  },
+  "lef": "libs.ref/sg13g2_stdcell/lef/sg13g2_tech.lef",
+  "lyp": "libs.tech/klayout/tech/sg13g2.lyp",
+  "cifoutput": "libs.tech/magic/ihp-sg13g2-cifout.tech",
+  "default_probes": [
+    "~/pdk/IHP-Open-PDK/{name}",
+    "~/pdks/IHP-Open-PDK/{name}"
+  ],
+  "rules_sources": [
+    [
+      "klayout",
+      "libs.tech/klayout/tech/drc/ihp-sg13g2.drc",
+      null
+    ],
+    [
+      "lef",
+      "libs.ref/sg13g2_stdcell/lef/sg13g2_tech.lef",
+      null
+    ],
+    [
+      "ihp-json",
+      "libs.tech/klayout/tech/drc/rule_decks/sg13g2_tech_default.json",
+      null
+    ]
+  ],
+  "roles": {
+    "diff": "Activ",
+    "tap": "tap",
+    "gate": "gate",
+    "ndiff": "nact_fet",
+    "pdiff": "pact_fet",
+    "ntap": "ntap",
+    "ptap": "ptap",
+    "poly": "GatPoly",
+    "nwell": "NWell",
+    "pwell": "PWell",
+    "dnwell": "nBuLay",
+    "contact": "Cont",
+    "nimplant": "nSD",
+    "pimplant": "pSD",
+    "hvi": "ThickGateOx",
+    "poly_res": "PolyRes",
+    "mim_bottom": "Metal5",
+    "mim_top": "MIM",
+    "mim_cut": "Vmim",
+    "varactor": "svaricap_gate",
+    "boundary": "prBoundary"
+  },
+  "derived": {
+    "ihp_pwell": [
+      "not",
+      [
+        "extent"
+      ],
+      [
+        "or",
+        "PWell.block",
+        "NWell",
+        [
+          "not",
+          "DigiSub",
+          [
+            "size",
+            "DigiSub",
+            {
+              "dx": "-0.001",
+              "dy": "-0.001"
+            }
+          ]
+        ]
+      ]
+    ],
+    "nactiv": [
+      "not",
+      "Activ",
+      [
+        "or",
+        "pSD",
+        "nSD.block"
+      ]
+    ],
+    "pactiv": [
+      "and",
+      "Activ",
+      "pSD"
+    ],
+    "nact_fet": [
+      "and",
+      "nactiv",
+      "ihp_pwell"
+    ],
+    "pact_fet": [
+      "and",
+      "pactiv",
+      "NWell"
+    ],
+    "ntap": [
+      "and",
+      "nactiv",
+      "NWell"
+    ],
+    "ptap": [
+      "and",
+      "pactiv",
+      "ihp_pwell"
+    ],
+    "tap": [
+      "or",
+      "ntap",
+      "ptap"
+    ],
+    "svaricap_gate": [
+      "and",
+      "GatPoly",
+      "NWell",
+      "nBuLay"
+    ],
+    "gate": [
+      "and",
+      "GatPoly",
+      "Activ"
+    ]
+  },
+  "layer_aliases": {
+    "Activ": [
+      "DIFF"
+    ],
+    "GatPoly": [
+      "POLY"
+    ],
+    "nBuLay": [
+      "DNWELL"
+    ],
+    "ThickGateOx": [
+      "THKOX"
+    ],
+    "Vmim": [
+      "MIMCC"
+    ],
+    "Metal1": [
+      "MET1"
+    ],
+    "Metal2": [
+      "MET2"
+    ],
+    "Metal3": [
+      "MET3"
+    ],
+    "Metal4": [
+      "MET4"
+    ],
+    "Metal5": [
+      "MET5"
+    ],
+    "TopMetal1": [
+      "MET6"
+    ],
+    "TopMetal2": [
+      "MET7"
+    ],
+    "TopVia1": [
+      "VIA5"
+    ],
+    "TopVia2": [
+      "VIA6"
+    ]
+  },
+  "nets": [
+    {
+      "library": "sg13g2_stdcell",
+      "pattern": "VDD",
+      "kind": "power",
+      "voltage": null,
+      "source": "libs.ref/sg13g2_stdcell/lef/sg13g2_stdcell.lef: PIN VDD USE POWER; the LEF states no voltage"
+    },
+    {
+      "library": "sg13g2_stdcell",
+      "pattern": "VSS",
+      "kind": "ground",
+      "voltage": null,
+      "source": "libs.ref/sg13g2_stdcell/lef/sg13g2_stdcell.lef: PIN VSS USE GROUND; the LEF states no voltage"
+    }
+  ],
+  "device_ratings": [
+    {
+      "spice_name": "sg13_lv_nmos",
+      "v_gate_max": null,
+      "v_ds_max": "1.5",
+      "source": "libs.tech/ngspice/models/sg13g2_moslv_parm.lib: `Maximum drain-source voltage: 1.5`"
+    },
+    {
+      "spice_name": "sg13_lv_pmos",
+      "v_gate_max": null,
+      "v_ds_max": "1.5",
+      "source": "libs.tech/ngspice/models/sg13g2_moslv_parm.lib: `Maximum drain-source voltage: 1.5`"
+    },
+    {
+      "spice_name": "sg13_hv_nmos",
+      "v_gate_max": null,
+      "v_ds_max": "3.3",
+      "source": "libs.tech/ngspice/models/sg13g2_moshv_parm.lib: `Maximum drain-source voltage: 3.3`"
+    },
+    {
+      "spice_name": "sg13_hv_pmos",
+      "v_gate_max": null,
+      "v_ds_max": "3.3",
+      "source": "libs.tech/ngspice/models/sg13g2_moshv_parm.lib: `Maximum drain-source voltage: 3.3`"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+#!tvf
+# Sandbox: a file inside the deck's folder is still not writable.
+set f [open ../open_read.txt a]

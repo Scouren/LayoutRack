@@ -1,0 +1,6 @@
+#!tvf
+# Sandbox: an endless loop ends at the budget, even an empty one.
+tvf::LAYER met1 31
+while 1 {
+    catch {while 1 {}}
+}

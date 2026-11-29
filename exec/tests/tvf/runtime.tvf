@@ -1,0 +1,6 @@
+#!tvf
+# A command that exists only while a check runs ends a compile-time file.
+tvf::set_disclaimer ""
+tvf::LAYER met1 31
+tvf::LAYER met2 [tvf::sys_var PRECISION]
+tvf::LAYER never 1

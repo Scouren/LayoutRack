@@ -1,0 +1,22 @@
+{"format":"layoutrack-rules","version":1,"dbu_nm":1,
+"layers":[
+{"name":"met1","expr":["gds",68,20],"purpose":"drawing","aliases":[]},
+{"name":"via","expr":["gds",68,44],"purpose":"drawing","aliases":[]},
+{"name":"met2","expr":["gds",69,20],"purpose":"drawing","aliases":[]},
+{"name":"m1m2","expr":["and","met1","met2"],"purpose":"","aliases":[]}],
+"checks":[
+{"id":"m1.w","stage":"drc","message":"met1 width < 0.14 um","condition":[],
+ "expr":["width","met1",{"value":"0.14","cmp":"lt","metric":"euclidean","angled":"normal","corner_touch":"measured","acute":"measured"}]},
+{"id":"m1.s","stage":"drc","message":"met1 space < 0.14 um, unshielded","condition":[],
+ "expr":["space","met1",{"value":"0.14","cmp":"lt","metric":"euclidean","angled":"normal","shielded":false,"corner_touch":"measured","scope":"both"}]},
+{"id":"m1.s.sh","stage":"drc","message":"met1 space < 0.14 um, shielded","condition":[],
+ "expr":["space","met1",{"value":"0.14","cmp":"lt","metric":"euclidean","angled":"normal","shielded":true,"corner_touch":"measured","scope":"both"}]},
+{"id":"m1.a","stage":"drc","message":"met1 area < 0.083 um2","condition":[],
+ "expr":["area","met1",{"value":"0.083","cmp":"lt","corner_touch":"measured"}]},
+{"id":"via.enc","stage":"drc","message":"via enclosure by met1 < 0.055 um","condition":[],
+ "expr":["enclose","via","met1",{"value":"0.055","cmp":"lt","metric":"euclidean","angled":"normal","shielded":false,"zero_enclosure":"flagged","outside":"ignored"}]},
+{"id":"m12.w","stage":"drc","message":"met1 and met2 overlap width < 0.14 um","condition":[],
+ "expr":["width","m1m2",{"value":"0.14","cmp":"lt","metric":"euclidean","angled":"normal"}]},
+{"id":"m1.ang","stage":"drc","message":"met1 edges only at multiples of 45 degrees","condition":[],
+ "expr":["angle","met1",{"value":45}]}],
+"connects":[],"devices":[],"stack":null,"switches":[]}

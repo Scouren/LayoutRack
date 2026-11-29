@@ -1,0 +1,38 @@
+
+LAYOUT PATH chip.gds
+LAYOUT PRIMARY chip
+LAYOUT SYSTEM GDSII
+DRC RESULTS DATABASE loops.rdb ASCII
+PRECISION 1000
+LAYER met1 31
+LAYER met2 32
+LAYER met3 33
+LAYER met4 34
+met1.W {
+    @ met1 width < 0.15000000000000002
+    INT met1 < 0.15000000000000002 ABUT < 90 SINGULAR REGION
+}
+met2.W {
+    @ met2 width < 0.2
+    INT met2 < 0.2 ABUT < 90 SINGULAR REGION
+}
+met3.W {
+    @ met3 width < 0.25
+    INT met3 < 0.25 ABUT < 90 SINGULAR REGION
+}
+met4.W {
+    @ met4 width < 0.30000000000000004
+    INT met4 < 0.30000000000000004 ABUT < 90 SINGULAR REGION
+}
+LAYER via1 41
+via1.EN {
+    ENC via1 met1 < 0.010
+}
+LAYER via2 42
+via2.EN {
+    ENC via2 met2 < 0.020
+}
+LAYER via3 43
+via3.EN {
+    ENC via3 met3 < 0.030
+}

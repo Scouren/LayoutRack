@@ -1,0 +1,31 @@
+# Phase 0: can KLayout LVS carry the plan's ERC checks? floating_gate as a netlist template, soft_connect.
+#   klayout -b -r klayout_erc.lvs -rd input=erc.gds -rd report=erc.lyrdb
+source($input, "top")
+deep
+diff = input(1, 0); poly = input(2, 0); cont = input(3, 0); metal = input(4, 0)
+mlab = labels(4, 1); nwell = input(5, 0)
+gate = diff & poly
+sd = diff - gate
+extract_devices(mos3("NMOS"), { "SD" => sd, "G" => gate, "tS" => sd, "tD" => sd, "tG" => poly })
+connect(poly, cont); connect(sd, cont); connect(cont, metal); connect(metal, mlab)
+soft_connect(cont, nwell)
+nl = netlist
+l2n = l2n_data
+rdb = RBA::ReportDatabase.new("erc")
+rdb.top_cell_name = "top"
+cell = rdb.create_cell("top")
+cat = rdb.create_category("floating_gate")
+nl.each_circuit do |c|
+  c.each_net do |n|
+    names = []
+    n.each_terminal { |t| names << t.terminal_def.name }
+    next unless names.include?("G")
+    next if names.any? { |x| x == "S" || x == "D" } || n.pin_count > 0
+    r = l2n.shapes_of_net(n, poly.data, true)
+    rdb.create_items(cell.rdb_id, cat.rdb_id, RBA::CplxTrans.new(0.001), r)
+  end
+end
+lg = rdb.create_category("log")
+l2n.each_log_entry { |e| it = rdb.create_item(cell.rdb_id, lg.rdb_id); it.add_value(e.to_s) } rescue puts("no log entries API: #{$!}")
+puts "nets: " + nl.top_circuit.each_net.map { |n| n.expanded_name }.join(" ")
+rdb.save($report)
