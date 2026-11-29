@@ -16,7 +16,8 @@
 //!   `pub const ConnectKind = enum`
 //! - `pub fn keyType(op: Op, key: Key) ValueType`, `pub fn keyByName(name: []const u8) ?Key`
 //! - `pub fn required(op: Op) []const Key`, `pub fn allowed(op: Op) []const Key`,
-//!   `pub fn allows(op: Op, key: Key) bool`, `pub const Problem`, `pub fn problem(op: Op, opts: anytype) ?Problem`
+//!   `pub fn allows(op: Op, key: Key) bool`, `pub const Problem`,
+//!   `pub fn problem(op: Op, opts: anytype) ?Problem`
 //! - `pub fn words(key: Key) []const []const u8`
 //! - `pub const NetKind = enum`, `pub const erc_later`
 //! - `pub const Stage = enum`, `pub const Severity = enum`, `pub const Code = enum`
@@ -611,7 +612,7 @@ const erc_keys = [_]Key{ .value, .net_kind, .device, .ports, .pin_labels };
 
 /// The keys `op` may carry beyond `required(op)`.
 fn optional(comptime op: Op) []const Key {
-    return switch (op) {
+    const keys: []const Key = switch (op) {
         .gds, .gds_any => &.{.cells},
         .size => &.{ .dx, .dy, .corner },
         .with_area => &.{.cmp},
@@ -627,10 +628,11 @@ fn optional(comptime op: Op) []const Key {
         .enclose => &(measure_keys ++ flag_keys ++ [_]Key{ .zero_enclosure, .outside }),
         .extend => &(measure_keys ++ flag_keys ++ [_]Key{.overhang}),
         .max_width => &(measure_keys ++ flag_keys),
+        .angle => &measure_keys,
         .overlap => &(measure_keys ++ [_]Key{ .value, .exact }),
-        .area => &.{ .cmp, .horizon },
-        .rect_only => &.{.value},
-        .off_grid => &.{ .value, .grid_x, .grid_y },
+        .area => &(measure_keys ++ [_]Key{.horizon}),
+        .rect_only => &(measure_keys ++ [_]Key{.value}),
+        .off_grid => &(measure_keys ++ [_]Key{ .value, .grid_x, .grid_y }),
         .edge_rule => &(measure_keys ++ [_]Key{
             .overhang,        .ok_types, .corner_types,
             .corner_distance, .four_way, .plane,
@@ -641,6 +643,8 @@ fn optional(comptime op: Op) []const Key {
         .floating, .floating_well, .well_tie, .soft_connect => &erc_keys,
         else => &.{},
     };
+    comptime assert(keys.len < 64);
+    return keys;
 }
 
 fn join(comptime a: []const Key, comptime b: []const Key) [a.len + b.len]Key {
@@ -654,12 +658,19 @@ test "the contract: required keys are allowed, none repeat, the value key fits t
     for (std.enums.values(Op)) |op| {
         const all = allowed(op);
         for (required(op)) |k| try std.testing.expect(allows(op, k));
-        for (all, 0..) |k, i| try std.testing.expect(std.mem.indexOfScalar(Key, all[i + 1 ..], k) == null);
-        for (info(op).positional) |k| try std.testing.expect(std.mem.indexOfScalar(Key, required(op), k) != null);
+        for (all, 0..) |k, i| {
+            try std.testing.expect(std.mem.indexOfScalar(Key, all[i + 1 ..], k) == null);
+        }
+        for (info(op).positional) |k| {
+            try std.testing.expect(std.mem.indexOfScalar(Key, required(op), k) != null);
+        }
     }
-    try std.testing.expectEqual(@as(?Problem, .{ .missing = .layer }), problem(.gds, &[_]struct { key: Key }{}));
+    const none = [_]struct { key: Key }{};
+    const missing: ?Problem = .{ .missing = .layer };
+    try std.testing.expectEqual(missing, problem(.gds, none));
     const dx = [_]struct { key: Key }{.{ .key = .dx }};
-    try std.testing.expectEqual(@as(?Problem, .{ .forbidden = .dx }), problem(.holes, dx));
+    const forbidden: ?Problem = .{ .forbidden = .dx };
+    try std.testing.expectEqual(forbidden, problem(.holes, dx));
     try std.testing.expectEqual(@as(?Problem, null), problem(.size, dx));
     try std.testing.expect(allows(.interacting, .count) and !allows(.merge, .count));
 }

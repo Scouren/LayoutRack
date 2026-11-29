@@ -205,9 +205,23 @@ class Fixtures(unittest.TestCase):
         self.assertFalse(runs.compare(a, c).agree)
 
 
-# The cause of each standard-cell finding, by (rule, cell stem). A finding not listed here fails.
-# Filled in from the run: see docs/verification.md section 17.
-CAUSES = {}
+# The cause of each standard-cell finding, by rule. A rule not listed here fails the test.
+CAUSES = {
+    "floating_well": "a standalone sky130_fd_sc_hd cell has an n-well and no n-tap: the library "
+                     "puts the taps in separate tapvpwrvgnd_1 cells placed along each row",
+}
+
+NAMES = """
+import pya
+ly = pya.Layout(); ly.read(src)
+L = lambda a, b: ly.layer(a, b)
+out = []
+for c in ly.each_cell():
+    r = lambda spec: pya.Region(c.begin_shapes_rec(L(*spec)))
+    ntap = r((65, 44)) & r((93, 44)) & r((64, 20))
+    out.append(c.name + " " + str(int(not r((64, 20)).is_empty())) + " " + str(int(not ntap.is_empty())))
+open(dst, "w").write("\\n".join(sorted(out)))
+"""
 
 
 @unittest.skipUnless(HAVE and (Path(HD) / "gds/sky130_fd_sc_hd.gds").is_file(), NEEDS)
@@ -216,27 +230,26 @@ class StandardCells(unittest.TestCase):
         root = Path(tempfile.mkdtemp(prefix="lr-erc-hd-"))
         gds = Path(HD) / "gds/sky130_fd_sc_hd.gds"
         script = root / "names.py"
-        script.write_text("import pya\nly = pya.Layout(); ly.read(src)\n"
-                          "open(out, 'w').write('\\n'.join(sorted(c.name for c in ly.each_cell())))\n")
-        subprocess.run(["klayout", "-b", "-r", script, "-rd", f"src={gds}", "-rd", f"out={root}/names"],
+        script.write_text(NAMES)
+        subprocess.run(["klayout", "-b", "-r", script, "-rd", f"src={gds}", "-rd", f"dst={root}/names"],
                        check=True)
-        cells = (root / "names").read_text().split()[::10][:40]
+        rows = [r.split() for r in (root / "names").read_text().splitlines()]
+        cells = rows[::10][:40]
         self.assertEqual(len(cells), 40)
         text, report = lr.write("klayout", rules(), stages=("erc",))
         deck = root / "erc.lvs"
         deck.write_text(text)
         found = {}
-        for cell in cells:
-            _, r, p = run_erc(root, deck, gds, cell, cell)
+        for cell, has_well, has_ntap in cells:
+            _, r, _ = run_erc(root, deck, gds, cell, cell)
             self.assertIsNotNone(r.clean, f"{cell}: {r.log[-400:]}")
-            for rule in flagged(r):
-                found.setdefault((rule, cell.removeprefix("sky130_fd_sc_hd__")), 0)
-                found[(rule, cell.removeprefix("sky130_fd_sc_hd__"))] += sum(
-                    m.rule.split(".")[0] == rule for m in r.markers)
-        Path(root / "findings.json").write_text(json.dumps({f"{k[0]}:{k[1]}": v for k, v in found.items()}))
-        print("standard-cell findings:", json.dumps({f"{k[0]}:{k[1]}": v for k, v in sorted(found.items())}))
-        unexplained = sorted(k for k in found if k not in CAUSES)
-        self.assertEqual(unexplained, [], f"findings without a cause; see {root}/findings.json")
+            found[cell] = flagged(r)
+            unexplained = [rule for rule in found[cell] if rule not in CAUSES]
+            self.assertEqual(unexplained, [], f"{cell}: findings without a cause")
+            # the cause, checked on the layout itself: flagged exactly when it has a well and no n-tap
+            self.assertEqual("floating_well" in found[cell], has_well == "1" and has_ntap == "0", cell)
+        print("standard cells flagged:", {c: f for c, f in found.items() if f})
+        print("standard cells clean:", [c for c, f in found.items() if not f])
 
 
 if __name__ == "__main__":

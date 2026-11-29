@@ -75,7 +75,8 @@ def _args(op: str) -> tuple[str, ...]:
 
 def _keys(op: str) -> set[str]:
     """The option keywords of `op`'s method."""
-    return {k for k in _OPS[op]["options"] if k not in _POSITIONAL} | set(_OPS[op]["positional"])
+    own = set(_OPS[op]["positional"]) | set(_OPS[op]["required"])
+    return {k for k in _OPS[op]["options"] if k not in _POSITIONAL} | own
 
 
 def _nm(n: int, places: int) -> str:

@@ -1188,6 +1188,7 @@ const Lower = struct {
         name: []const u8,
         rest: []const exec.Arg,
     ) Allocator.Error!?[]const u8 {
+        assert(rest.len > 0);
         const ends: []const exec.Arg = if (rest.len == 3 and rest[0] == .range) rest[1..] else rest;
         const fits = ends.len >= 1 and ends.len <= 2 and (rest.len != 3 or rest[0] == .range);
         var lim: [2]?i64 = .{ null, null };

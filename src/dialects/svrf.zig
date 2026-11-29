@@ -1678,7 +1678,8 @@ test "a check of each kind with only its required options gives rows, not a pani
         \\{"id":"x","stage":"drc","message":"","expr":["extend","a","b",{"value":"0.1"}]}]}
     ;
     const rules = (try @import("../rules_json.zig").parse(arena, doc, &report)).?;
-    try std.testing.expectEqual(@as(usize, 14), rules.checks.items.len);
+    // `nov` (a width with no value, a REQUIRED option) is refused when the rules are read.
+    try std.testing.expectEqual(@as(usize, 13), rules.checks.items.len);
     const text = try writeText(arena, &rules, &report);
     try std.testing.expect(std.mem.indexOf(u8, text, "INTERNAL a < 0.1") != null);
     var invalid: usize = 0;
@@ -1688,7 +1689,9 @@ test "a check of each kind with only its required options gives rows, not a pani
         const cmp_row = std.mem.indexOf(u8, e.message, "cmp unset") != null;
         if (e.code == .assumed and cmp_row) assumed += 1;
     }
-    try std.testing.expectEqual(@as(usize, 2), invalid); // nov: no value; sz: size without dx
+    // nov: no value, refused on reading; sz: size without dx, refused by the writer. The checks
+    // with no `cmp` (an OPTIONAL option) reach the writer, which says what it assumed.
+    try std.testing.expectEqual(@as(usize, 2), invalid);
     try std.testing.expect(assumed >= 4);
 }
 
@@ -2389,7 +2392,9 @@ pub const W = struct {
             .off_grid => {
                 const l = v.?.len;
                 if (!l.plain() and !l.um.isZero()) return no("off_grid", "a grid in µm and dbu");
-                if (l.dbu.toInt() == null) return no("off_grid", "a grid of a fraction of a database unit");
+                if (l.dbu.toInt() == null) {
+                    return no("off_grid", "a grid of a fraction of a database unit");
+                }
                 if (l.plain() and gridDbu(l.um, c.rules.dbu_nm) == null) {
                     return no("off_grid", "the grid is not a whole number of database units");
                 }

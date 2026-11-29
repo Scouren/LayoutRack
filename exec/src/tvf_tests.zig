@@ -201,8 +201,8 @@ test "the global-variable table passes from one file to the next" {
 
 test "sandbox: each hostile TVF deck is refused with an error row, in time" {
     const sandbox = [_]struct { []const u8, tvf.Code }{
-        .{ "write", .denied }, .{ "shell", .denied }, .{ "socket", .denied },
-        .{ "loop", .budget },  .{ "read", .denied },  .{ "open", .denied },
+        .{ "write", .denied },   .{ "shell", .denied }, .{ "socket", .denied },
+        .{ "loop", .budget },    .{ "read", .denied },  .{ "open", .denied },
         .{ "open_rw", .denied },
     };
     for (sandbox) |k| {

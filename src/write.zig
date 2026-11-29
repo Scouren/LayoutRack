@@ -61,7 +61,8 @@ pub const Error = Allocator.Error || Writer.Error;
 
 /// `rules` in `target`'s text on `w`. First every node is checked against the option contract
 /// (`schema.required`, `schema.allowed`) and every option in use against what `target` writes
-/// (`caps`): a rule that breaks either is an `invalid` or `unsupported` row and is left out.
+/// (`caps`): a malformed node is an `invalid` row and its rules are left out; an option the
+/// target cannot write is an `unsupported` row for each rule that uses it.
 /// What a writer cannot say is an `unsupported` row (and, in a deck, a comment); the rest is
 /// still written.
 pub fn write(
@@ -88,7 +89,7 @@ pub fn write(
     }
 }
 
-/// `<rule>: <construct> cannot be written for <dialect>: <reason>. Dialects
+/// `<construct> cannot be written for <dialect>: <reason>. Dialects
 /// that can: <list>`, an error.
 pub fn unsupported(
     report: *ir.Report,
@@ -98,8 +99,8 @@ pub fn unsupported(
     reason: []const u8,
 ) Allocator.Error!void {
     const who = try caps.writers(report.arena, construct, dialect);
-    try row(report, .@"error", .unsupported, rule, "{s}: {s} cannot be written for {s}: {s}. " ++
-        "Dialects that can: {s}", .{ rule, construct, dialect, reason, who });
+    try row(report, .@"error", .unsupported, rule, "{s} cannot be written for {s}: {s}. " ++
+        "Dialects that can: {s}", .{ construct, dialect, reason, who });
 }
 
 /// A report row about `rule`, with no source line.
@@ -139,9 +140,10 @@ const Fault = struct {
 };
 
 /// `rules` as they can be written to `target`: `rules` itself when no node breaks the option
-/// contract or uses an option `target` cannot write; otherwise a copy without the checks that
-/// read such a node, each of which is one `invalid` or `unsupported` row. A layer that holds
-/// such a node is a row too, once, for the layer.
+/// contract or uses an option `target` cannot write. Each rule (a check, or a layer) that reads
+/// such a node is one `invalid` or `unsupported` row. Those that read a malformed node are left
+/// out of the copy; those that only use an option the target lacks are written as far as the
+/// writer can, the row saying what it cannot.
 fn vet(
     arena: Allocator,
     target: Target,
@@ -149,12 +151,55 @@ fn vet(
     rules: *const ir.Rules,
     report: *ir.Report,
 ) Allocator.Error!*const ir.Rules {
-    const g = &rules.graph;
-    const n = g.ops.items.len;
     const writes: ?[]const schema.Key = switch (target) {
         .rules, .layermap, .netgen => null,
         .klayout, .magic, .svrf, .lef => caps.of(@tagName(target)).?.write.options,
     };
+    const all = try spread(arena, rules, writes);
+    assert(all.local.len == rules.graph.ops.items.len);
+    if (!all.any) return rules;
+    const malformed = try spread(arena, rules, null);
+    const g = &rules.graph;
+    for (rules.layers.items) |l| {
+        if (all.local[@backingInt(l.expr)]) |f| try faultRow(report, target, g.str(l.name), f);
+    }
+    const kept = try arena.create(ir.Rules);
+    kept.* = rules.*;
+    kept.checks = .empty;
+    kept.layers = .empty;
+    for (rules.layers.items) |l| {
+        if (malformed.full[@backingInt(l.expr)] == null) try kept.layers.append(arena, l);
+    }
+    for (rules.checks.items) |c| {
+        const selected = if (stages) |ss|
+            std.mem.indexOfScalar(schema.Stage, ss, c.stage) != null
+        else
+            true;
+        if (selected) if (all.full[@backingInt(c.expr)]) |f| {
+            try faultRow(report, target, c.id, f);
+            if (malformed.full[@backingInt(c.expr)] != null) continue;
+        };
+        try kept.checks.append(arena, c);
+    }
+    return kept;
+}
+
+const Spread = struct {
+    /// Per node, its own fault or its inputs'.
+    local: []?Fault,
+    /// As `local`, and through the layers a `ref` names.
+    full: []?Fault,
+    any: bool,
+};
+
+/// The faults of every node (`ownFault`), passed up through inputs and `ref`s.
+fn spread(
+    arena: Allocator,
+    rules: *const ir.Rules,
+    writes: ?[]const schema.Key,
+) Allocator.Error!Spread {
+    const g = &rules.graph;
+    const n = g.ops.items.len;
     // A node's fault is its own or its inputs' (inputs always have the lower ids).
     const local = try arena.alloc(?Fault, n);
     var any = false;
@@ -167,12 +212,12 @@ fn vet(
         };
         any = any or slot.* != null;
     }
-    if (!any) return rules;
+    const full = try arena.dupe(?Fault, local);
+    if (!any) return .{ .local = local, .full = full, .any = false };
     // Through the layers a `ref` names, until nothing changes: at most one round per layer.
     const layer_expr = try arena.alloc(?ir.NodeId, g.names.count());
     @memset(layer_expr, null);
     for (rules.layers.items) |l| layer_expr[@backingInt(l.name)] = l.expr;
-    const full = try arena.dupe(?Fault, local);
     var changed = true;
     var rounds: usize = 0;
     while (changed) : (rounds += 1) {
@@ -195,21 +240,7 @@ fn vet(
             }
         }
     }
-    for (rules.layers.items) |l| {
-        if (local[@backingInt(l.expr)]) |f| try faultRow(report, target, g.str(l.name), f);
-    }
-    const kept = try arena.create(ir.Rules);
-    kept.* = rules.*;
-    kept.checks = .empty;
-    for (rules.checks.items) |c| {
-        const selected = if (stages) |ss| std.mem.indexOfScalar(schema.Stage, ss, c.stage) != null else true;
-        if (selected) if (full[@backingInt(c.expr)]) |f| {
-            try faultRow(report, target, c.id, f);
-            continue;
-        };
-        try kept.checks.append(arena, c);
-    }
-    return kept;
+    return .{ .local = local, .full = full, .any = true };
 }
 
 /// The node's own fault: a broken contract, else an option `writes` lacks. Required options
@@ -233,10 +264,10 @@ fn ownFault(g: *const ir.Graph, id: ir.NodeId, writes: ?[]const schema.Key) ?Fau
 fn faultRow(report: *ir.Report, target: Target, rule: []const u8, f: Fault) Allocator.Error!void {
     switch (f.why) {
         .contract => |p| switch (p) {
-            .missing => |k| try row(report, .@"error", .invalid, rule, "{s}: '{t}' lacks its " ++
-                "required option '{t}'", .{ rule, f.op, k }),
-            .forbidden => |k| try row(report, .@"error", .invalid, rule, "{s}: '{t}' does not " ++
-                "take the option '{t}'", .{ rule, f.op, k }),
+            .missing => |k| try row(report, .@"error", .invalid, rule, "'{t}' lacks its " ++
+                "required option '{t}'", .{ f.op, k }),
+            .forbidden => |k| try row(report, .@"error", .invalid, rule, "'{t}' does not " ++
+                "take the option '{t}'", .{ f.op, k }),
         },
         .unwritable => |k| {
             const name = @tagName(target);
@@ -261,22 +292,24 @@ fn countRules(arena: Allocator, with_count: bool) !ir.Rules {
     const g = &r.graph;
     const a = try g.intern(arena, "a");
     const b = try g.intern(arena, "b");
-    const pair = [_]ir.Opt{ .{ .key = .layer, .value = .{ .int = 1 } }, .{ .key = .datatype, .value = .{ .int = 0 } } };
+    const pair = [_]ir.Opt{
+        .{ .key = .layer, .value = .{ .int = 1 } },
+        .{ .key = .datatype, .value = .{ .int = 0 } },
+    };
     try r.layers.append(arena, .{ .name = a, .expr = try g.node(arena, .gds, &.{}, &pair) });
     try r.layers.append(arena, .{ .name = b, .expr = try g.node(arena, .gds, &.{}, &pair) });
-    const range: []const ir.Opt = &.{.{ .key = .count, .value = .{ .name = try g.intern(arena, "2..") } }};
-    const sel = try g.node(arena, .interacting, &.{ try g.ref(arena, a), try g.ref(arena, b) }, if (with_count) range else &.{});
-    const w: ir.Length = .{ .um = .fromInt(1) };
-    try r.checks.append(arena, .{ .id = "w.1", .stage = .drc, .message = "", .expr = try g.node(
-        arena,
-        .width,
-        &.{sel},
-        &.{.{ .key = .value, .value = .{ .len = w } }},
-    ) });
+    const two = try g.intern(arena, "2..");
+    const range: []const ir.Opt = &.{.{ .key = .count, .value = .{ .name = two } }};
+    const ins = [_]ir.NodeId{ try g.ref(arena, a), try g.ref(arena, b) };
+    const sel = try g.node(arena, .interacting, &ins, if (with_count) range else &.{});
+    const one: ir.Opt = .{ .key = .value, .value = .{ .len = .{ .um = .fromInt(1) } } };
+    const width = try g.node(arena, .width, &.{sel}, &.{one});
+    try r.checks.append(arena, .{ .id = "w.1", .stage = .drc, .message = "", .expr = width });
+    assert(r.checks.items.len == 1);
     return r;
 }
 
-test "an option a dialect cannot write is one unsupported row per rule, and the rule is left out" {
+test "an option a dialect cannot write is one unsupported row per rule" {
     var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();
@@ -287,7 +320,8 @@ test "an option a dialect cannot write is one unsupported row per rule, and the 
         try write(arena, t, &rules, .{ .base = "tech\n  format 35\nend\n" }, &out.writer, &report);
         var rows: usize = 0;
         for (report.entries.items) |e| {
-            if (e.code != .unsupported or std.mem.indexOf(u8, e.message, "count cannot be written") == null) continue;
+            const count_row = std.mem.indexOf(u8, e.message, "count cannot be written") != null;
+            if (e.code != .unsupported or !count_row) continue;
             try std.testing.expectEqualStrings("w.1", e.rule);
             rows += 1;
         }

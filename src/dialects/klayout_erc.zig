@@ -100,8 +100,7 @@ pub fn write(
     try w.print("]\nlr_label_pairs = [{s}]\n", .{label_pairs.items});
     try w.writeAll(templates);
     for (rules.checks.items, 0..) |chk, i| {
-        if (chk.stage != .erc) continue;
-        try check(arena, rules, w, report, c, chk, i);
+        if (chk.stage == .erc) try check(arena, rules, w, report, c, i);
     }
     try w.writeAll("lr_rdb.save($erc_report) if $erc_report\n");
     try w.writeAll("puts(lr_failed ? 'ERC failed' : 'ERC done')\n");
@@ -113,10 +112,10 @@ fn check(
     w: *Writer,
     report: *ir.Report,
     c: anytype,
-    chk: ir.Check,
     index: usize,
 ) Error!void {
     const g = &rules.graph;
+    const chk = rules.checks.items[index];
     assert(chk.stage == .erc);
     const op = g.opOf(chk.expr);
     if (std.mem.indexOfScalar(schema.Op, ops, op) == null) {

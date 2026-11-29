@@ -32,6 +32,7 @@ def text(path):
         return f.read()
 
 
+SAMPLE_KEY = {"count": "1..2"}  # keys whose text has a form of its own
 SAMPLE = {"length": "0.1", "area": "0.01", "int": 3, "flag": True, "name": "met1"}
 
 
@@ -47,25 +48,29 @@ class Vocabulary(unittest.TestCase):
             names = [x.tree for x in ins]
             pos = [SAMPLE[info["options"][k]] for k in info["positional"]]
             keys = sorted(builder._keys(op) - set(info["positional"]))
-            if op == "ref":
-                keys = []  # a bare name in the JSON: it takes no options
+            if op in ("ref", "opaque"):
+                keys = []  # a bare name in the JSON; source text, built below
+            sample = lambda k: (V["words"].get(k) or [SAMPLE_KEY.get(k, SAMPLE[info["options"][k]])])[0]
+            req = {k: sample(k) for k in info["required"] if k not in info["positional"]}
             for key in keys:
                 typ = info["options"][key]
-                for i, v in enumerate(V["words"].get(key) or [SAMPLE[typ]]):
+                for i, v in enumerate(V["words"].get(key) or [SAMPLE_KEY.get(key, SAMPLE[typ])]):
                     tag = f"{op}.{key}.{i}"
+                    kw = {**req, key: v}  # the options the op requires, and the one under test
                     if info["check"]:
-                        getattr(d, op)(*ins, id=tag, **{key: v})
+                        getattr(d, op)(*ins, id=tag, **kw)
                     elif lo == 0:  # a source: its positional values, then the option
-                        getattr(d, builder._RENAMED.get(op, op))(*pos, *(["magic"] if op == "unsupported" else []),
-                                                                 **{key: v}).named(tag)
+                        getattr(d, builder._RENAMED.get(op, op))(*pos, **kw).named(tag)
                     else:
-                        getattr(ins[0], op)(*ins[1:], **{key: v}).named(tag)
-                    expect[tag] = [op, *names, *pos, {key: v}]
+                        getattr(ins[0], op)(*ins[1:], **kw).named(tag)
+                    expect[tag] = [op, *names, *pos, kw]
                     done.add((op, key, v))
             done.add((op, None, None))
         # The ops whose positional values are their whole form.
-        d.ref("a").named("ref"), d.code("CORELI", "magic").named("unsupported")
-        expect.update(ref="a", unsupported=["unsupported", "CORELI"])
+        d.ref("a").named("ref"), d.unsupported("CORELI").named("unsupported")
+        d.code("T", "magic", a, file="f.lyp", line=3).named("opaque")
+        expect.update(ref="a", unsupported=["unsupported", "CORELI"],
+                      opaque=["opaque", "a", {"what": "T", "language": "magic", "file": "f.lyp", "line": 3}])
         d.input(68, 20).named("gds")
         expect["gds"] = ["gds", 68, 20]
 
@@ -135,8 +140,29 @@ class ClosedVocabulary(unittest.TestCase):
         with self.assertRaises(TypeError) as e:
             self.d.width(self.m, "0.1", id="x", bogus=1)
         self.assertEqual(str(e.exception), f"width has no 'bogus'; it has: {', '.join(valid)}")
-        with self.assertRaisesRegex(TypeError, r"^size has no 'bogus'; it has: absence_illegal, .* dx, dy, "):
+        with self.assertRaisesRegex(TypeError, r"^size has no 'bogus'; it has: corner, dx, dy$"):
             self.m.size(bogus=1)
+
+    def test_required_and_allowed_options(self):
+        with self.assertRaisesRegex(TypeError, r"^with_holes needs cmp"):
+            self.m.with_holes(value=1)
+        with self.assertRaisesRegex(TypeError, r"^width needs value"):
+            self.d.width(self.m, id="x")
+        with self.assertRaisesRegex(TypeError, r"^merge has no 'count'; it has: min_count$"):
+            self.m.merge(count=(1, 2))
+        self.m.interacting(self.m, count=(2, None)).named("many")
+        self.m.interacting(self.m, count="1..3").named("few")
+        with self.assertRaisesRegex(TypeError, "count is"):
+            self.m.interacting(self.m, count="3..1")
+
+    def test_code_keeps_its_dialect(self):
+        self.d.code("x = 1", "klayout", self.m, file="a.drc", line=7).named("src")
+        r = self.d.rules()
+        self.assertEqual(r.layers[-1].expr,
+                         ["opaque", "met1", {"what": "x = 1", "language": "klayout", "file": "a.drc", "line": 7}])
+        ns = {}
+        exec(r.python("rules"), ns)
+        self.assertEqual(ns["d"].rules(), r)
 
     def test_float(self):
         with self.assertRaisesRegex(TypeError, "floats are inexact"):
@@ -147,7 +173,7 @@ class ClosedVocabulary(unittest.TestCase):
             lr.Deck("f", dbu_nm=0.5)
 
     def test_unknown_op_or_kind(self):
-        with self.assertRaisesRegex(AttributeError, r"no 'spacing'.*Check kinds: angle, area, edge_rule"):
+        with self.assertRaisesRegex(AttributeError, r"no 'spacing'.*Check kinds: angle, area, .*edge_rule"):
             self.d.spacing
         with self.assertRaisesRegex(AttributeError, r"no op 'sized'; it has: .*size"):
             self.m.sized

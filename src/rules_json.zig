@@ -738,12 +738,12 @@ const Parser = struct {
             .missing => |k| try p.report.add(.@"error", .invalid, 0, "'{t}' lacks its required " ++
                 "option '{t}'", .{ op, k }),
             .forbidden => |k| {
-                var list: std.ArrayList(u8) = .empty;
-                for (schema.allowed(op)) |a| try list.print(arena, "{s}{t}", .{
-                    if (list.items.len == 0) "" else ", ", a,
+                var keys: std.ArrayList(u8) = .empty;
+                for (schema.allowed(op)) |a| try keys.print(arena, "{s}{t}", .{
+                    if (keys.items.len == 0) "" else ", ", a,
                 });
                 try p.report.add(.@"error", .invalid, 0, "'{t}' does not take the option '{t}'; " ++
-                    "it takes: {s}", .{ op, k, list.items });
+                    "it takes: {s}", .{ op, k, keys.items });
             },
         }
     }
@@ -857,15 +857,16 @@ test "a node missing a required option, or with one its op does not take, is an 
     defer arena_state.deinit();
     const arena = arena_state.allocator();
     const head = "{\"format\":\"layoutrack-rules\",\"version\":1,\"dbu_nm\":1,\"layers\":[";
+    const gds = "[\"gds\",1,0]";
     const docs = [_]struct { []const u8, []const u8 }{
-        .{ "{\"name\":\"a\",\"expr\":[\"gds\",68,20,{\"count\":\"1..\"}]}", "does not take the option 'count'" },
-        .{ "{\"name\":\"a\",\"expr\":[\"size\",[\"gds\",1,0],{\"min_count\":2}]}", "does not take the option 'min_count'" },
-        .{ "{\"name\":\"a\",\"expr\":[\"open\",[\"gds\",1,0]]}", "lacks its required option 'value'" },
-        .{ "{\"name\":\"a\",\"expr\":[\"interacting\",[\"gds\",1,0],[\"gds\",2,0],{\"count\":\"2..\"}]}", "" },
+        .{ "[\"gds\",68,20,{\"count\":\"1..\"}]", "does not take the option 'count'" },
+        .{ "[\"size\"," ++ gds ++ ",{\"min_count\":2}]", "does not take the option 'min_count'" },
+        .{ "[\"open\"," ++ gds ++ "]", "lacks its required option 'value'" },
+        .{ "[\"interacting\"," ++ gds ++ "," ++ gds ++ ",{\"count\":\"2..\"}]", "" },
     };
     for (docs) |d| {
         var report: ir.Report = .init(arena);
-        const text = try arena.print("{s}{s}]}}", .{ head, d[0] });
+        const text = try arena.print("{s}{{\"name\":\"a\",\"expr\":{s}}}]}}", .{ head, d[0] });
         const r = (try parse(arena, text, &report)).?;
         if (d[1].len == 0) {
             try std.testing.expectEqual(@as(usize, 0), report.entries.items.len);

@@ -217,8 +217,11 @@ const Ctx = struct {
 
     /// One rule: its layers, then its outputs; or a comment and a row.
     fn check(c: *Ctx, chk: ir.Check) Error!void {
-        if (c.g.inputsOf(chk.expr).len == 0) return write_mod.row(c.report, .@"error", .invalid, chk.id,
-            "{s}: '{t}' needs an input layer", .{ chk.id, c.g.opOf(chk.expr) });
+        if (c.g.inputsOf(chk.expr).len == 0) {
+            const op = c.g.opOf(chk.expr);
+            return write_mod.row(c.report, .@"error", .invalid, chk.id, "'{t}' needs an " ++
+                "input layer", .{op});
+        }
         if (try c.checkWhy(chk)) |why| {
             try c.w.print("# {s}: unsupported: {s}: {s}\n", .{ chk.id, why.construct, why.reason });
             return write_mod.unsupported(c.report, chk.id, why.construct, "klayout", why.reason);
@@ -228,6 +231,12 @@ const Ctx = struct {
         const ins = g.inputsOf(e);
         assert(ins.len >= 1);
         c.rule = chk.id;
+        switch (g.opOf(e)) {
+            .width, .space, .enclose, .extend, .edge_rule, .area => {
+                if (g.opt(e, .cmp) == null) try c.assumed("cmp", "`<` (KLayout's only form)");
+            },
+            else => {},
+        }
         for (ins) |i| try c.need(i, 0);
         for ([_]Key{ .corner_ok, .ok_types, .corner_types }) |k| {
             if (c.optLayer(e, k)) |l| try c.need(l, 0);
@@ -276,7 +285,7 @@ const Ctx = struct {
         const op = g.opOf(e);
         const n = g.inputsOf(e).len;
         assert(n >= 1);
-        const lt = if (g.opt(e, .cmp)) |v| std.mem.eql(u8, g.str(v.name), "lt") else false;
+        const lt = if (g.opt(e, .cmp)) |v| std.mem.eql(u8, g.str(v.name), "lt") else true;
         const minimum = switch (op) {
             .width, .space, .enclose, .extend, .edge_rule, .area => true,
             else => false,
@@ -357,7 +366,7 @@ const Ctx = struct {
                 .{ .construct = "size", .reason = "only square corners are written" }
             else
                 try c.nodeWhy(g.inputsOf(id)[0], depth + 1),
-            .with_area => if (!wordIs(g, id, .cmp, "lt"))
+            .with_area => if (g.opt(id, .cmp) != null and !wordIs(g, id, .cmp, "lt"))
                 .{ .construct = "with_area", .reason = "only `lt` is written" }
             else
                 try c.nodeWhy(g.inputsOf(id)[0], depth + 1),
@@ -416,9 +425,12 @@ const Ctx = struct {
                 });
             },
             .holes => try w.print("{f}.holes", .{c.lv(ins[0])}),
-            .with_area => try w.print("{f}.with_area(nil, {f})", .{
-                c.lv(ins[0]), area(g.opt(id, .value).?.area),
-            }),
+            .with_area => {
+                if (g.opt(id, .cmp) == null) try c.assumed("cmp", "`<`");
+                try w.print("{f}.with_area(nil, {f})", .{
+                    c.lv(ins[0]), area(g.opt(id, .value).?.area),
+                });
+            },
             .interacting => {
                 // KLayout's `interacting` also takes a lone corner point; the
                 // canonical one takes shared area or a shared edge (measured).
@@ -572,7 +584,7 @@ const Ctx = struct {
         const t2 = c.lv(g.inputsOf(e)[1]);
         const bad = c.nextTemp();
         assert(flag(g, e, .four_way));
-        if (g.opt(e, .ok_types) == null) try c.assumed("ok_types", "none (everything facing is an error)");
+        if (g.opt(e, .ok_types) == null) try c.assumed("ok_types", "none (all material errs)");
         // The complement of ok_types; `~(x)` lists are `extent - x` already.
         if (c.optLayer(e, .ok_types)) |ok| {
             const ok_expr = c.resolve(ok);
@@ -591,9 +603,9 @@ const Ctx = struct {
         if (c.resolve(corner.?) == c.resolve(g.inputsOf(e)[1])) {
             // Corner types that are the far side itself (Magic's `overhang`): the
             // extension adds nothing measured (klayout-recipes.md overhang, ovh.*).
-            try write_mod.row(c.report, .warning, .approximated, chk.id, "{s}: corner " ++
+            try write_mod.row(c.report, .warning, .approximated, chk.id, "corner " ++
                 "extension not written: its corner types are the far side, as in Magic's " ++
-                "overhang, measured without it", .{chk.id});
+                "overhang, measured without it", .{});
             return c.axisRow(chk, .approximated, "");
         }
         const butt = c.nextTemp();
@@ -602,10 +614,10 @@ const Ctx = struct {
             butt, d, d, fmtLen(cd), butt, fmtLen(cd), bad,
         });
         if (try c.relation(corner.?, g.inputsOf(e)[0]) != .disjoint) {
-            try write_mod.row(c.report, .warning, .approximated, chk.id, "{s}: corner " ++
+            try write_mod.row(c.report, .warning, .approximated, chk.id, "corner " ++
                 "extension written as for corner types across a butted edge (measured on " ++
                 "psd.5b); here the corner types overlap the first types, which is not " ++
-                "measured", .{chk.id});
+                "measured", .{});
         }
         try c.axisRow(chk, .approximated, "");
     }
@@ -638,7 +650,7 @@ const Ctx = struct {
         const why = "written as its layer, which fills holes by area; Magic's `close` was " ++
             "measured to fill none, so Magic never flags this rule and KLayout may " ++
             "(klayout-recipes.md met1.7)";
-        try write_mod.row(c.report, .warning, .conservative, chk.id, "{s}: {s}", .{ chk.id, why });
+        try write_mod.row(c.report, .warning, .conservative, chk.id, "{s}", .{why});
     }
 
     /// `(<fmt>).output("<id>", "<id> : <message>")`.
@@ -652,8 +664,8 @@ const Ctx = struct {
     /// The metric keyword; unset is written `euclidian` with a row.
     fn metric(c: *Ctx, chk: ir.Check) Error![]const u8 {
         const v = c.g.opt(chk.expr, .metric) orelse {
-            try write_mod.row(c.report, .warning, .assumed, chk.id, "{s}: metric unset: " ++
-                "written euclidian", .{chk.id});
+            try write_mod.row(c.report, .warning, .assumed, chk.id, "metric unset: " ++
+                "written euclidian", .{});
             return "euclidian";
         };
         const m = c.g.str(v.name);
@@ -664,8 +676,8 @@ const Ctx = struct {
     /// `transparent` for an unshielded source; unset is written `shielded` with a row.
     fn shield(c: *Ctx, chk: ir.Check) Error![]const u8 {
         const v = c.g.opt(chk.expr, .shielded) orelse {
-            try write_mod.row(c.report, .warning, .assumed, chk.id, "{s}: shielding unset: " ++
-                "written shielded", .{chk.id});
+            try write_mod.row(c.report, .warning, .assumed, chk.id, "shielding unset: " ++
+                "written shielded", .{});
             return "shielded";
         };
         return if (v.flag) "shielded" else "transparent";
@@ -687,8 +699,8 @@ const Ctx = struct {
             "KLayout measures normal to the edges, so it flags more on 45-degree geometry" ++ more
         else
             "this form was not measured on 45-degree geometry";
-        try write_mod.row(c.report, .warning, code, chk.id, "{s}: the source measures along " ++
-            "x and y (angled = axis); {s}", .{ chk.id, why });
+        try write_mod.row(c.report, .warning, code, chk.id, "the source measures along " ++
+            "x and y (angled = axis); {s}", .{why});
     }
 
     /// The expression a layer-name option names, or null.
@@ -756,8 +768,8 @@ const Ctx = struct {
 
     /// `warning[assumed]` for the check being written: option `key` is unset, `meaning` written.
     fn assumed(c: *Ctx, key: []const u8, meaning: []const u8) Error!void {
-        try write_mod.row(c.report, .warning, .assumed, c.rule, "{s}: option '{s}' unset: " ++
-            "written as {s}", .{ c.rule, key, meaning });
+        try write_mod.row(c.report, .warning, .assumed, c.rule, "option '{s}' unset: " ++
+            "written as {s}", .{ key, meaning });
     }
 
     /// An optional length: unset is 0, with a row.
@@ -937,7 +949,8 @@ test "a check of every kind with its options unset is a line or a row, never a p
         const said = for (report.entries.items) |e| {
             if (std.mem.indexOf(u8, e.rule, k.id) != null) break true;
         } else false;
-        const written = std.mem.indexOf(u8, out.written(), try arena.print("\"{s}\"", .{k.id})) != null;
+        const quoted = try arena.print("\"{s}\"", .{k.id});
+        const written = std.mem.indexOf(u8, out.written(), quoted) != null;
         try std.testing.expect(said or written);
     }
     assert(n >= 2);
@@ -949,17 +962,21 @@ test "two-set spacing is written in the measured form for each relation" {
     const arena = arena_state.allocator();
     var report: ir.Report = .init(arena);
     const rules_json = @import("../rules_json.zig");
-    const doc =
-        \\{"format":"layoutrack-rules","version":1,"dbu_nm":1,
-        \\"layers":[{"name":"a","expr":["gds",1,0],"purpose":"","aliases":[]},
-        \\{"name":"b","expr":["gds",2,0],"purpose":"","aliases":[]},
-        \\{"name":"ab","expr":["or","a","b"],"purpose":"","aliases":[]}],
+    const opts = "\"value\":\"0.1\",\"cmp\":\"lt\",\"metric\":\"euclidean\",\"shielded\":false";
+    const doc = try arena.print(
+        \\{{"format":"layoutrack-rules","version":1,"dbu_nm":1,
+        \\"layers":[{{"name":"a","expr":["gds",1,0],"purpose":"","aliases":[]}},
+        \\{{"name":"b","expr":["gds",2,0],"purpose":"","aliases":[]}},
+        \\{{"name":"ab","expr":["or","a","b"],"purpose":"","aliases":[]}}],
         \\"checks":[
-        \\{"id":"in.ok","stage":"drc","message":"m","expr":["space","a","ab",{"value":"0.1","cmp":"lt","metric":"euclidean","shielded":false,"touching_ok":true}],"condition":[]},
-        \\{"id":"in.ill","stage":"drc","message":"m","expr":["space","a","ab",{"value":"0.1","cmp":"lt","metric":"euclidean","shielded":false,"touching_illegal":true}],"condition":[]},
-        \\{"id":"same.ill","stage":"drc","message":"m","expr":["space","a","a",{"value":"0.1","cmp":"lt","metric":"euclidean","shielded":false,"touching_illegal":true}],"condition":[]}],
-        \\"connects":[],"devices":[],"stack":null,"switches":[]}
-    ;
+        \\{{"id":"in.ok","stage":"drc","message":"m","condition":[],
+        \\ "expr":["space","a","ab",{{{[o]s},"touching_ok":true}}]}},
+        \\{{"id":"in.ill","stage":"drc","message":"m","condition":[],
+        \\ "expr":["space","a","ab",{{{[o]s},"touching_illegal":true}}]}},
+        \\{{"id":"same.ill","stage":"drc","message":"m","condition":[],
+        \\ "expr":["space","a","a",{{{[o]s},"touching_illegal":true}}]}}],
+        \\"connects":[],"devices":[],"stack":null,"switches":[]}}
+    , .{ .o = opts });
     const rules = (try rules_json.parse(arena, doc, &report)).?;
     var out: Writer.Allocating = .init(arena);
     try write_mod.write(arena, .klayout, &rules, .{}, &out.writer, &report);
@@ -967,8 +984,40 @@ test "two-set spacing is written in the measured form for each relation" {
     try std.testing.expect(!report.hasErrors());
     // a inside a|b: separation of a from the union, no self-space of a.
     try std.testing.expect(std.mem.indexOf(u8, text, "separation(l") != null);
-    try std.testing.expect(std.mem.indexOf(u8, text, ".space(0.1, euclidian, transparent)).output(\"in.ok\"") == null);
+    const self_space = ".space(0.1, euclidian, transparent)).output(\"";
+    try std.testing.expect(std.mem.indexOf(u8, text, self_space ++ "in.ok") == null);
     try std.testing.expect(std.mem.indexOf(u8, text, ".edges & (l") != null);
     // one list, either flag: the self-space.
-    try std.testing.expect(std.mem.indexOf(u8, text, ".space(0.1, euclidian, transparent)).output(\"same.ill\"") != null);
+    try std.testing.expect(std.mem.indexOf(u8, text, self_space ++ "same.ill") != null);
+}
+
+test "an unset cmp is written as less-than with an assumed row, a set one other than lt is not" {
+    var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+    var report: ir.Report = .init(arena);
+    const rules_json = @import("../rules_json.zig");
+    const doc =
+        \\{"format":"layoutrack-rules","version":1,"dbu_nm":1,
+        \\"layers":[{"name":"met1","expr":["gds",68,20],"purpose":"","aliases":[]}],
+        \\"checks":[
+        \\{"id":"m1.w","stage":"drc","message":"m","condition":[],
+        \\ "expr":["width","met1",{"value":"0.14"}]},
+        \\{"id":"m1.x","stage":"drc","message":"m","condition":[],
+        \\ "expr":["width","met1",{"value":"0.14","cmp":"le"}]}],
+        \\"connects":[],"devices":[],"stack":null,"switches":[]}
+    ;
+    const rules = (try rules_json.parse(arena, doc, &report)).?;
+    var out: Writer.Allocating = .init(arena);
+    try write_mod.write(arena, .klayout, &rules, .{}, &out.writer, &report);
+    var assumed_cmp = false;
+    var unsupported_x = false;
+    for (report.entries.items) |e| {
+        if (std.mem.eql(u8, e.rule, "m1.w") and e.code == .assumed and
+            std.mem.indexOf(u8, e.message, "cmp") != null) assumed_cmp = true;
+        if (std.mem.eql(u8, e.rule, "m1.x") and e.code == .unsupported) unsupported_x = true;
+        try std.testing.expect(std.mem.indexOf(u8, e.message, e.rule) == null or e.rule.len == 0);
+    }
+    try std.testing.expect(assumed_cmp and unsupported_x);
+    try std.testing.expect(std.mem.indexOf(u8, out.written(), ".output(\"m1.w\"") != null);
 }

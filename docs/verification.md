@@ -993,3 +993,71 @@ edge pairs (gf180 9); `extended_in` (10), `centers` (6), `overlap` (5), `not_in`
 in gf180; `nets` (IHP 4, gf180 3); check options `props_eq`, `props_ne`, `without_touching_edges` (IHP 10,
 gf180 4); `sized` with `diamond_limit` (gf180 3); `with_area(10_000, nil)` (an integer is dbu², gf180 1).
 The rest (IHP 19, gf180 77) are rows that name the call above that their layer needs.
+
+## 17. ERC through KLayout
+
+Each ERC check of PLAN 4.4 is a fixed Ruby template (`src/dialects/klayout_erc.rb`, called from
+`klayout_erc.zig`) appended to the LVS script that `klayout_lvs.zig` writes. A template walks
+`netlist.each_circuit`/`each_net`/`each_device`, takes shapes from `l2n_data.shapes_of_net`, and writes one
+report-database category per rule id. Every marker carries its anchor (PLAN 7.3) as a text value:
+`labels=A|B` for a labelled net, `point=x,y` (nm, on one of its shapes) for any other net, `region=l,b,r,t`
+for a device. `runs.job("klayout", "erc", ...)` runs the deck with no reference netlist
+(`-rd erc_report=`), `results()` fills `Marker.anchor`, and `compare()` matches ERC markers by rule and
+anchor (label sets equal, a point inside the other marker, regions intersecting).
+
+Measured while building it:
+
+- **Device extraction edits the layers.** `extract_devices` adds the device's terminal shapes to the layers
+  it names (a pMOS gate polygon lands in the n-well layer). A geometry check (`floating_well`, `well_tie`,
+  `soft_connect`) that read the n-well layer flagged every cell. The writer copies each check input
+  with `.dup` before the first `extract_devices`; geometry reads the copy, `shapes_of_net` the layer.
+- **Soft connections.** With `soft_connect(ntap, nwell)` two taps on different nets in one n-well stay two nets
+  and extraction reports nothing; the `soft_connect` template finds the island (n-well shape) that more than
+  one net reaches through the tap layer. With a hard `connect(ntap, nwell)` the two nets are one and
+  `label_short` flags it instead.
+- **Net classes.** A net with labels of two classes (`VPWR`, `VGND` on one rail) satisfies a tie to either
+  kind, so a supply short is flagged by `supply_short` and not again by `well_tie` or `bulk`. A body net
+  with no label and no terminal but B belongs to `floating_well`, not `bulk`. A well tied only to nets with
+  no class is a marker in `<rule>.unknown`, never a silent signal.
+
+Fixtures (`tools/measure/erc_fixtures.py`, sky130 layers, one inverter with taps and rails, twins differ
+in one thing; `python/test_erc.py::Fixtures` runs all 22 through `klayout -b`):
+
+| fault | flagged by | twin |
+|---|---|---|
+| input poly with no contact or label | `floating_gate` (1) | clean |
+| n-tap deleted | `floating_well` (1) | clean |
+| n-tap wired to VGND (pMOS body on ground) | `bulk` (the pMOS), `well_tie` (the well): one fault, two views | clean |
+| input labelled `VDD33` (3.3 V class), 1.8 V devices | `overvoltage` (2: the nMOS and the pMOS gate) | `VDD18`: clean |
+| second label `B` on the input net | `label_short` (1) | clean |
+| label `A` also on a separate li1 island | `label_open` (2, one per net) | `Z`: clean |
+| unlabelled li1 island | `floating` (1) | clean |
+| label over no shape | `label_off_shape` (1) | clean |
+| `VGND` label on the VPWR rail | `supply_short`, plus its consequences `label_short` and `label_open` | `VPWR` twice: clean |
+| lone nMOS whose S and D reach no supply | `path_to` (2 nets) | source on VGND: clean |
+| two n-taps on different nets in one n-well (soft deck) | `soft_connect` (1) | one n-well each: clean |
+
+Standard cells: `sky130_fd_sc_hd`, every tenth cell of the GDS's sorted cell list, 40 cells
+(`test_erc.StandardCells`). Each is extracted on its own, with the fixture deck (poly, diffusion,
+tap, n-well, li1 and met1 connectivity; devices `nfet_01v8` and `pfet_01v8`). **All 40 have exactly one finding, `floating_well`**, and
+no other check flags anything. The cause is the library's layout style: a cell has an n-well and no
+n-tap (the taps are in separate `tapvpwrvgnd_1` cells placed along each row), and the test checks that
+on the layout itself: a cell is flagged exactly when it has n-well and no n-tap shape inside it.
+`tapvpwrvgnd_1` alone is clean. Because the wells are untied, `well_tie` and `bulk` have nothing to test in
+these cells (their findings need a tied well): they are exercised by the fixtures only.
+
+Net facts (manifest keys `nets` and `device_ratings`, read with `Pdk.nets(library)` and
+`Pdk.device_ratings()`; each row's `source` names the PDK file):
+
+| PDK | net classes | device ratings |
+|---|---|---|
+| sky130A | `sky130_fd_sc_hd` (`tt_025C_1v80.lib` `voltage_map` and `pg_type`): VPWR, VPB, KAPWR, LOWLVPWR, VPWRIN power 1.8; VGND, VNB, VSS ground 0. `sky130_fd_sc_hvl` (`tt_025C_3v30.lib`): VPWR, VPB, LOWHVPWR power 3.3 | 19 `sky130_fd_pr__nfet`/`pfet` models, from the voltage tag in the model name: `01v8` 1.8/1.8, `03v3_nvt` 3.3/3.3, `05v0_nvt` 5/5, `g5v0d10v5` gate 5 drain 10.5, `g5v0d16v0` 5/16, `20v0` drain 20 (gate not stated) |
+| gf180mcuD | `gf180mcu_fd_sc_mcu7t5v0` (`tt_025C_5v00.lib`): VDD, VNW power 5; VSS, VPW ground 0 | `nfet`/`pfet` `03v3`, `05v0`, `06v0` (gate = drain = tag), `10v0_asym` drain 10 |
+| ihp-sg13g2 | `sg13g2_stdcell.lef`: VDD power, VSS ground, voltage not stated (null) | `sg13_lv_*` drain 1.5 (`moslv_parm.lib`, "Maximum drain-source voltage"), `sg13_hv_*` 3.3 (`moshv_parm.lib`); gate not stated |
+
+`tap_distance`, `domain_crossing`, `esd_path` and `antenna` are not written here: a reader that meets one
+makes an `unsupported` row naming phase 7b (`schema.erc_later`). The Calibre run of these fixtures is
+not done (no Calibre here).
+
+Reproduce: `nix develop .#check -c python3 -m unittest test_erc -v` from `python/` (11 tests, about 70 s);
+the fixtures alone: `klayout -b -r tools/measure/erc_fixtures.py -rd out=DIR`.
