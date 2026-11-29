@@ -2,7 +2,7 @@
 //! command, the CPython extension (`zig build py`) and the lint gate.
 //! Cites: Secular `build.zig` (same gate), SpiceRack `build.zig` (`py`).
 //!
-//! Run inside the flake's shell: `nix develop -c zig build test|lint|py` (Zig 0.17.1).
+//! Run inside the flake's shell: `nix develop -c zig build test|lint|py` (Zig 0.18.0-dev.1151).
 //!
 //! Contents:
 //! - `pub fn build(b: *std.Build) void`

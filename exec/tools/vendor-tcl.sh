@@ -3,7 +3,7 @@
 # script library files it embeds, and targets.zig, the per-target compile flags taken from
 # Tcl's own configure (run once per target with `zig cc`, then `make -n`), so that
 # exec/build.zig compiles plain C with no configure or make at build time.
-# Runs in the repo's dev shell (zig 0.17.1, python3, make). Idempotent.
+# Runs in the repo's dev shell (zig 0.18.0-dev.1151, python3, make). Idempotent.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$here/../.."

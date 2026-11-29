@@ -1,7 +1,7 @@
 //! The CPython extension module `layoutrack._core`: deck text or a file in,
 //! canonical rules as `rules` JSON and the report as JSON out.
 //!
-//! Written against the limited C API by hand (Zig 0.17 has no @cImport), so
+//! Written against the limited C API by hand (Zig 0.17 and later have no @cImport), so
 //! one binary serves CPython 3.10 and later; everything crosses as text.
 //! Cites: SpiceRack `src/host/pyext.zig` (the same shape).
 //!
