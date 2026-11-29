@@ -1427,7 +1427,7 @@ fn sharesLayer(g: *const ir.Graph, vf: Vars, t: NodeId) bool {
 fn valid(v: Vars, row: u32) bool {
     for (v.inside[0..v.n], 0..) |in, i| {
         if (in == no_var) continue;
-        if (row >> @intCast(i) & 1 == 1 and row >> @intCast(in) & 1 == 0) return false;
+        if (((row >> @intCast(i)) & 1) == 1 and ((row >> @intCast(in)) & 1) == 0) return false;
     }
     return true;
 }
@@ -1481,7 +1481,7 @@ fn eval(g: *const ir.Graph, id: NodeId, v: Vars, row: u32, depth: u32) bool {
         .xor => eval(g, ins[0], v, row, depth + 1) != eval(g, ins[1], v, row, depth + 1),
         .empty => false,
         .extent => true,
-        else => row >> @intCast(std.mem.indexOfScalar(NodeId, v.ids[0..v.n], id).?) & 1 == 1,
+        else => ((row >> @intCast(std.mem.indexOfScalar(NodeId, v.ids[0..v.n], id).?)) & 1) == 1,
     };
 }
 

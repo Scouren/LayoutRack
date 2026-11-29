@@ -447,7 +447,7 @@ const Reader = struct {
         for (r.switches, choice) |s, *c| {
             c.* = 0;
             if (r.enumerated(s)) {
-                if (k >> bit & 1 == 1) {
+                if ((k >> bit) & 1 == 1) {
                     try rd.append(r.arena, .{ .key = s.name, .value = s.literals[0] });
                     c.* = 1;
                 }
@@ -528,8 +528,8 @@ const Reader = struct {
         for (r.switches) |s| {
             if (!r.enumerated(s)) continue;
             var on = [2]bool{ false, false };
-            for (0..runs) |k| if (mask >> @intCast(k) & 1 == 1) {
-                on[k >> bit & 1] = true;
+            for (0..runs) |k| if (((mask >> @intCast(k)) & 1) == 1) {
+                on[(k >> bit) & 1] = true;
             };
             bit += 1;
             const n = @as(u64, @intFromBool(on[0])) + @intFromBool(on[1]);

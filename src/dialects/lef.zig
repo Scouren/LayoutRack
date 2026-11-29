@@ -222,7 +222,7 @@ fn lex(arena: Allocator, source: []const u8) Allocator.Error![]const Tok {
         }
         const start = i;
         if (ch == '"') {
-            const close = std.mem.indexOfScalarPos(u8, source, i + 1, '"') orelse source.len - 1;
+            const close = std.mem.indexOfScalarPos(u8, source, i + 1, '"') orelse (source.len - 1);
             i = close + 1;
         } else if (ch == ';' or ch == '(' or ch == ')') {
             i += 1;

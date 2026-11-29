@@ -1449,7 +1449,8 @@ pub const Ctx = struct {
             const all = (@as(u64, 1) << @intCast(s.values.len)) - 1;
             if (m & all == all) continue;
             var vals: std.ArrayList(ir.Name) = .empty;
-            for (s.values, 0..) |v, k| if (m >> @intCast(k) & 1 == 1) try vals.append(c.arena, v);
+            for (s.values, 0..) |v, k| if (((m >> @intCast(k)) & 1) == 1)
+                try vals.append(c.arena, v);
             try kept.append(c.arena, .{ .name = cd.name, .values = vals.items });
         }
         return kept.items;
