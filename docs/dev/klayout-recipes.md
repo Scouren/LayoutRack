@@ -951,7 +951,7 @@ sharing some types (`a,c` / `b,c`).
 `twoset.sh`, `twoset_candidates.drc`): types a, b, c on one plane, e on
 another, one `spacing` rule per run (Magic merges two rules on the same edge
 types, so a technology holding both loses one), `drc euclidean on`, distance
-100. 27 cases (gap 90 / 100, abutting, corner contact, partial abutment, b
+100. 30 cases (gap 90 / 100, abutting, corner contact, partial abutment, b
 joining two a's, b between two a's with gaps, c in both lists, two planes).
 
 **What Magic flags** (each case a yes/no per rule):
@@ -969,17 +969,29 @@ joining two a's, b between two a's with gaps, c in both lists, two planes).
   b is flagged, a or b abutting c is not (c is in both lists). Across planes
   (`a` / `e`): also overlap and one inside the other.
 
-**Recipe** (x = A, y = B, d, `euclidian, transparent`):
+**Recipe** (x = A, y = B, d, `euclidian, transparent`; u = the union):
 
 | relation | `touching_ok` | `touching_illegal` adds |
 |---|---|---|
-| A = B | `x.space` | nothing |
+| A = B | `x.space(d, euclidian, shielded)` and `x.space(d, projection, transparent)` | nothing |
 | disjoint | `x.separation(y, ..., without_touching_edges)` | `x & y`, `x.edges & y.edges` |
-| A inside B | `x.separation(y)` | `x.edges & (y - x).edges` |
-| B inside A | `y.separation(x)` | `(x - y).edges & y.edges` |
-| shared types | `x.separation(y)` | `(x - y).edges & (y - x).edges` |
+| A inside B | `(x.edges & y.edges).separation(y.edges, d, euclidian)` | `x.edges & (y - x).edges` |
+| B inside A | the same with x and y swapped | `(x - y).edges & y.edges` |
+| shared types | `(x.edges & u.edges).separation(y.edges & u.edges, d, euclidian)` | `(x - y).edges & (y - x).edges` |
 
-The forms (`OK` and `ILL` in `twoset_candidates.drc`) match Magic on all 27
+- **Nested and shared lists use edges on the union's outline.** Polygon
+  `x.separation(y)` flags `ab.inside_notch` (a contact inside li, 86 from the
+  corner of a slot of the li): the contact's edge faces li, which is no edge
+  for Magic. 3,000+ markers on clean sky130 cells (`li.c2`).
+- **One list uses two checks.** Plain `x.space(d, euclidian, transparent)`
+  flags `z.diag`: the corners of two notches of one Z-shaped polygon, 99
+  apart across its own bar, which Magic does not. The shielded Euclidean
+  check does not flag it, but loses parallel edges through another shape
+  (`space.shield`), which the transparent projection check restores.
+  (`poly.2` on 105 clean cells.) Both match Magic on all cases but corner
+  contact.
+
+The forms (`EDGE`, `SSH+PROJ`, `OK` and `ILL` in `twoset_candidates.drc`) match Magic on all 30
 cases for all 11 rules except corner contact (`ab.corner`, `aa.corner`, ...).
 Candidates tried and rejected:
 

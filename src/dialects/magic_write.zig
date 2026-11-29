@@ -144,6 +144,8 @@ const Base = struct {
     scalefactor: ?[]const u8 = null,
     /// nm per drc unit.
     unit_nm: Decimal = Decimal.fromInt(1),
+    /// nm per lambda: the first cifoutput style's scalefactor; null when it has none.
+    lambda_nm: ?Decimal = null,
     cifstyle: ?[]const u8 = null,
     /// The drc cifstyle's body (first, last line), or the scalefactor line
     /// of the first cifoutput style when there is no drc cifstyle.
@@ -250,6 +252,7 @@ const Base = struct {
             b.cif_unit_nm = cifUnit(r);
             break;
         }
+        b.lambda_nm = lambda;
         if (lambda) |l| {
             const n = std.fmt.parseInt(i64, b.scalefactor orelse "1", 10) catch 1;
             if (n > 0) b.unit_nm = l.divInt(n) orelse b.unit_nm;
@@ -1165,13 +1168,36 @@ const W = struct {
 
     /// The rc the rules need, and its row.
     fn metricRows(c: *W) Allocator.Error![]const u8 {
-        if (c.dimensional == 0) return "";
+        const grid = try c.gridRc();
+        if (c.dimensional == 0) return grid;
         const on = if (c.euclidean) "on" else "off";
         const rc = try c.arena.print("drc euclidean {s}\n", .{on});
         try c.report.add(.info, .assumed, 0, "requires `drc euclidean {s}` in the Magic rc " ++
             "(Magic's metric is not in the tech file): {s}", .{ on, rc[0 .. rc.len - 1] });
         assert(rc.len > 0);
-        return rc;
+        return try c.arena.print("{s}{s}", .{ grid, rc });
+    }
+
+    /// The guarded `scalegrid 1 K` that puts Magic on `rules.grid_nm`, or "".
+    fn gridRc(c: *W) Allocator.Error![]const u8 {
+        const g = c.rules.grid_nm orelse return "";
+        const lam = c.base.lambda_nm orelse return "";
+        if (div(g, lam)) |m| if (m.toInt()) |mi| if (mi >= 1) return ""; // grid coarser than lambda
+        const ki = (div(lam, g) orelse return try c.grid_bad(g)).toInt() orelse
+            return try c.grid_bad(g);
+        if (ki < 2) return try c.grid_bad(g);
+        try c.report.add(.info, .assumed, 0, "requires `scalegrid 1 {d}` in the Magic rc " ++
+            "(layout grid {f} nm, lambda {f} nm)", .{ ki, g, lam });
+        return try c.arena.print(
+            "if {{[lindex [tech lambda] 1] < {d}}} {{\n    scalegrid 1 {d}\n}}\n",
+            .{ ki, ki },
+        );
+    }
+
+    fn grid_bad(c: *W, g: Decimal) Allocator.Error![]const u8 {
+        try c.report.add(.warning, .unsupported, 0, "the layout grid {f} nm is not lambda " ++
+            "over a whole number: no `scalegrid 1 K` can set it", .{g});
+        return "";
     }
 
     /// The base, its drc section replaced and `lrdrc` appended to cifoutput.
@@ -1505,7 +1531,8 @@ test "sky130A.tech written on itself reads back the same rules, and writes the s
     var rules = try magic.read(arena, tech, .{ .rc = rc }, &r0);
     var report: ir.Report = .init(arena);
     const got = try writeText(arena, &rules, tech, &report);
-    try std.testing.expectEqualStrings("drc euclidean on\n", got[1]);
+    const want_rc = "if {[lindex [tech lambda] 1] < 2} {\n    scalegrid 1 2\n}\ndrc euclidean on\n";
+    try std.testing.expectEqualStrings(want_rc, got[1]);
     var r1: ir.Report = .init(arena);
     var again = try magic.read(arena, got[0], .{ .rc = got[1] }, &r1);
     var report2: ir.Report = .init(arena);

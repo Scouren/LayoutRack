@@ -317,6 +317,8 @@ pub const Rules = struct {
     compare: std.ArrayList(Compare) = .empty,
     net_classes: std.ArrayList(NetClass) = .empty,
     device_ratings: std.ArrayList(DeviceRating) = .empty,
+    /// The layout grid the checks assume, in nm; null when the source does not say.
+    grid_nm: ?Decimal = null,
 
     pub fn init(dbu_nm: Decimal) Rules {
         return .{ .dbu_nm = dbu_nm };

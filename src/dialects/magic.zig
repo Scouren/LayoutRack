@@ -82,6 +82,7 @@ pub fn read(
         if (kind == .cifinput) try c.finishTypes();
     }
     try c.flushAggregates();
+    try c.gridRow();
     report.sortByLine();
     assert(rules.layers.items.len >= c.types.items.len);
     return rules;
@@ -154,6 +155,9 @@ const Rc = struct {
     euclidean: ?bool = null,
     drc_style: ?[]const u8 = null,
     cif_istyle: ?[]const u8 = null,
+    /// `scalegrid N D` (lambda × N / D is the grid) and its line.
+    scalegrid: ?[2]i64 = null,
+    scalegrid_line: []const u8 = "",
 };
 
 /// Rows of one kind for many lines, written as one row listing the lines.
@@ -235,6 +239,7 @@ const Ctx = struct {
     /// Type-list text → the layer it names.
     operands: std.StringHashMapUnmanaged(ir.Name) = .empty,
     lambda_nm: ?Decimal = null,
+    lambda_line: u32 = 0,
     drc_cif: ?Cif = null,
     aggs: std.ArrayList(Agg) = .empty,
     agg_lines: std.ArrayList(AggLine) = .empty,
@@ -823,12 +828,26 @@ const Ctx = struct {
         return null;
     }
 
+    /// The layout grid: lambda, scaled by the rc's `scalegrid N D` when it has one.
+    fn gridRow(c: *Ctx) Allocator.Error!void {
+        const lam = c.lambda_nm orelse return;
+        const sg = c.rc.scalegrid orelse {
+            c.rules.grid_nm = lam;
+            return;
+        };
+        const scaled = lam.mul(Decimal.fromInt(sg[0])) orelse return;
+        c.rules.grid_nm = scaled.divInt(sg[1]) orelse return;
+        try c.report.add(.info, .assumed, c.lambda_line, "layout grid {f} nm: lambda {f} nm, " ++
+            "from the rc line `{s}`", .{ c.rules.grid_nm.?, lam, c.rc.scalegrid_line });
+    }
+
     /// Lambda from the first cifoutput style: `scalefactor N [nanometers|angstroms]`.
     fn lambda(c: *Ctx, st: Style) Allocator.Error!void {
         for (st.records) |r| {
             if (!std.mem.eql(u8, r.tokens[0].text, "scalefactor")) continue;
             const s = try c.scalefactor(r) orelse return;
             c.lambda_nm = s.scale.mul(s.unit) orelse return;
+            c.lambda_line = r.line;
             return;
         }
         try c.unknown(
@@ -2406,6 +2425,15 @@ fn scanRc(text: ?[]const u8) Rc {
         while (it.next()) |w| : (n += 1) {
             if (n == words.len) break;
             words[n] = w;
+        }
+        if (n == 3 and std.mem.eql(u8, words[0], "scalegrid")) {
+            const a = std.fmt.parseInt(i64, words[1], 10) catch continue;
+            const b = std.fmt.parseInt(i64, words[2], 10) catch continue;
+            if (a > 0 and b > 0) {
+                rc.scalegrid = .{ a, b };
+                rc.scalegrid_line = std.mem.trim(u8, line, " \t\r");
+            }
+            continue;
         }
         if (n != 3) continue;
         if (std.mem.eql(u8, words[0], "drc") and std.mem.eql(u8, words[1], "euclidean")) {

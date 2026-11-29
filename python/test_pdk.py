@@ -227,6 +227,15 @@ class Sky130(unittest.TestCase):
                 self.assertEqual(answer, max(answer.candidates, key=lambda a: a.nm)
                                  ._replace(candidates=answer.candidates))
 
+    def test_selection_is_not_the_layer(self):
+        # capm.2b spaces mim_bottom, metal3 selected by the MIM cap: it must not
+        # become metal3's spacing (reported by Secular's sign-off).
+        for role, rule, nm in (("metal3", "met3.2", 300), ("metal4", "met4.2", 300)):
+            with self.subTest(role=role):
+                answer = self.q.space(role)
+                self.assertEqual((answer.nm, answer.rule_id), (nm, rule))
+        self.assertEqual(self.q.area("metal1").source_kind, "primary")
+
     def test_rla_contract_gaps(self):
         def at(answer, nm, rule, line, approximated=False):
             self.assertEqual((answer.nm, answer.rule_id, answer.line, answer.approximated),

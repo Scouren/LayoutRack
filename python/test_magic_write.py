@@ -122,9 +122,8 @@ def write_tech(rules, d, name="sky130A"):
     tech = os.path.join(d, name + ".tech")
     with open(tech, "w") as f:
         f.write(text)
-    rc = next(e.message.rsplit(": ", 1)[1] for e in report if "drc euclidean" in e.message)
     with open(os.path.join(d, name + ".magicrc"), "w") as f:
-        f.write(rc + "\n")
+        f.write(text.rc)
     return tech, report
 
 

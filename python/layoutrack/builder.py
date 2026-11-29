@@ -168,8 +168,14 @@ class Node:
 class Deck:
     """A canonical rule set, built call by call (see the module's doc)."""
 
-    def __init__(self, name: str, *, grid: str | int | None = None, dbu_nm: str | int | None = None):
+    def __init__(self, name: str, *, grid: str | int | None = None, dbu_nm: str | int | None = None,
+                 grid_nm: str | int | None = None):
+        """`grid` (µm) and `dbu_nm` are the database unit; `grid_nm` is the layout grid the
+        checks assume (Rules.grid_nm, e.g. sky130's 5), exact, or None when unknown."""
         self.name = name
+        if isinstance(grid_nm, (float, bool)) or not isinstance(grid_nm, (str, int, type(None))):
+            raise TypeError(f"Deck: grid_nm is a string or an int, in nm, not {grid_nm!r} (floats are inexact)")
+        self.grid_nm = None if grid_nm is None else str(grid_nm)
         if isinstance(dbu_nm, (float, bool)) or not isinstance(dbu_nm, (str, int, type(None))):
             raise TypeError(f"Deck: dbu_nm is a string or an int, in nm, not {dbu_nm!r} (floats are inexact)")
         dbu = None if dbu_nm is None else Decimal(str(dbu_nm))
@@ -260,7 +266,7 @@ class Deck:
 
     def rules(self) -> lr.Rules:
         """The canonical rule set. Raises ValueError if the core cannot read it."""
-        doc = {"format": "layoutrack-rules", "version": 1, "dbu_nm": self.dbu_nm,
+        doc = {"format": "layoutrack-rules", "version": 1, "dbu_nm": self.dbu_nm, "grid_nm": self.grid_nm,
                "layers": self._layers, "checks": self._checks, "connects": self._connects,
                "devices": self._devices, "stack": None, "switches": list(self._switches.values())}
         rules, report = lr.read("rules", json.dumps(doc))
@@ -448,6 +454,8 @@ def python(rules: lr.Rules, dialect: str = "rules", name: str = "deck") -> str:
         return s
 
     dbu = "" if rules.dbu_nm == 1 else f", dbu_nm={lit(rules.dbu_nm if isinstance(rules.dbu_nm, int) else repr(rules.dbu_nm))}"
+    if rules.grid_nm is not None:
+        dbu += f", grid_nm={lit(str(rules.grid_nm))}"
     out = ["import layoutrack as lr", "", f"d = lr.Deck({lit(name)}{dbu})", ""]
     for l in rules.layers:
         extra = (f", purpose={lit(l.purpose)}" if l.purpose else "") + (f", aliases={lit(l.aliases)}" if l.aliases else "")

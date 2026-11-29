@@ -149,6 +149,7 @@ pub fn read(
         const at: At = .{ "", "manufacturinggrid", "MANUFACTURINGGRID", g.line };
         try l.check(at, .off_grid, &.{ext}, &.{len(.value, g.value, 0)});
     }
+    if (p.grid) |g| rules.grid_nm = g.value.mul(Decimal.fromInt(1000));
     try p.flushTally();
     report.sortByLine();
     assert(rules.layers.items.len == p.layers.items.len);

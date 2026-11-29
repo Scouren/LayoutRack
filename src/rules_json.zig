@@ -98,7 +98,9 @@ pub fn write(w: *Writer, rules: *const ir.Rules) Writer.Error!void {
         try volts(w, d.v_ds_max);
         try w.writeByte('}');
     }
-    try w.writeAll("]}\n");
+    try w.writeAll("],\n\"grid_nm\":");
+    try volts(w, rules.grid_nm);
+    try w.writeAll("}\n");
 }
 
 /// `{"<rule id>": value, ...}`: the first value of each id, in nm (or nm²)
@@ -179,6 +181,10 @@ pub fn parse(arena: Allocator, text: []const u8, report: *ir.Report) Allocator.E
     for (try p.list(top, "compare")) |v| try p.compareRow(v);
     for (try p.list(top, "net_classes")) |v| try p.netClass(v);
     for (try p.list(top, "device_ratings")) |v| try p.deviceRating(v);
+    switch (try p.volts(top, "grid_nm", "rules")) {
+        .some => |d| p.rules.grid_nm = d,
+        else => {},
+    }
     assert(p.rules.graph.ops.items.len == p.rules.graph.spans.items.len);
     return p.rules;
 }

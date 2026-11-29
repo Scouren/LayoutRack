@@ -265,10 +265,16 @@ fn writeBody(arena: Allocator, args: ?*PyObject) Fail!*PyObject {
         } else return raise("unknown writer stage '{s}'", .{stage});
     }
     var r: std.Io.Writer.Allocating = .init(arena);
+    var rc: std.Io.Writer.Allocating = .init(arena);
+    opts.rc = &rc.writer;
     if (rules) |*x| try lr.write.write(arena, target, x, opts, &r.writer, &report);
     var e: std.Io.Writer.Allocating = .init(arena);
     try lr.rules_json.writeReport(&e.writer, &report);
-    return pair(r.written(), e.written());
+    const t = PyTuple_New(3) orelse return error.Raised;
+    _ = PyTuple_SetItem(t, 0, try text(r.written()));
+    _ = PyTuple_SetItem(t, 1, try text(e.written()));
+    _ = PyTuple_SetItem(t, 2, try text(rc.written()));
+    return t;
 }
 
 /// `{"name": "value", ...}` as switch defaults.

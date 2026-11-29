@@ -150,6 +150,7 @@ class Rules(NamedTuple):
     compare: tuple[dict, ...] = ()   # LVS compare settings: {"kind", "class", "args", "pattern", "circuit", "line", "condition"}
     net_classes: tuple[dict, ...] = ()      # ERC: {"pattern", "kind": power|ground|signal, "voltage": "1.8" | None}
     device_ratings: tuple[dict, ...] = ()   # ERC: {"spice_name", "v_gate_max", "v_ds_max"} (volts as strings or None)
+    grid_nm: object = None  # the layout grid the checks assume: exact nm as a string or int, None if unknown
 
     def without_sources(self) -> Rules:
         """Copy the rules with check locations removed for structural comparisons."""
@@ -278,16 +279,28 @@ def read_file(dialect: str, path: str, *, stages: tuple[str, ...] | None = None,
     return _result(text, report, (stage,) if stage else stages)
 
 
+class _Text(str):
+    """A written deck; `.rc` is the Magic rc script the rules need (else "")."""
+    rc: str
+
+    def __new__(cls, text: str, rc: str):
+        self = super().__new__(cls, text)
+        self.rc = rc
+        return self
+
+
 def write(dialect: str, rules: Rules, *, stages: tuple[str, ...] | None = None,
           switches: dict[str, str] | None = None, base: str | None = None,
-          format: str | None = None) -> tuple[str, Report]:
+          format: str | None = None) -> tuple[_Text, Report]:
     """A deck in `dialect` ("rules", "klayout", "magic", "svrf", "lef"), or the drawn
     layers as a layer map ("layermap"; `format` "lyp", KLayout layer properties, the
     default, or "map", `name layer datatype` lines). A rule it cannot express is an
     `unsupported` error in the report and a comment in the text; the text is still
     written. `switches` ({"drc_variant": "full"}) sets the written defaults. Magic is
     written on `base`, a tech file path whose drc section is replaced; the rc lines the
-    rules need (`drc euclidean on`) are in an info row of the report."""
+    rules need (`scalegrid 1 K` for the layout grid, `drc euclidean on`) are the returned
+    text's `.rc` attribute (a str subclass; empty for other dialects), and each is named
+    in an info row of the report."""
     from . import _core
     if stages is not None:
         rules = rules.stage(*stages)
@@ -297,8 +310,8 @@ def write(dialect: str, rules: Rules, *, stages: tuple[str, ...] | None = None,
         extra = ("", "lvs")
     elif dialect == "klayout" and stages and set(stages) <= {"lvs", "erc"}:
         extra = ("", "erc")  # the LVS writer carries ERC checks too
-    text, report = _core.write(dialect, json.dumps(_doc(rules)), sw, *extra)
-    return text, _report(report)
+    text, report, rc = _core.write(dialect, json.dumps(_doc(rules)), sw, *extra)
+    return _Text(text, rc), _report(report)
 
 
 def translate(src: str, dst: str, source: str, *, stages: tuple[str, ...] | None = None,
@@ -359,7 +372,7 @@ def _rules(doc: dict) -> Rules:
                      for s in doc["switches"])
     return Rules(doc["dbu_nm"], layers, checks, connects, devices, None, switches,
                  tuple(doc.get("compare", ())), tuple(doc.get("net_classes", ())),
-                 tuple(doc.get("device_ratings", ())))
+                 tuple(doc.get("device_ratings", ())), doc.get("grid_nm"))
 
 
 def _doc(rules: Rules) -> dict:
@@ -380,6 +393,7 @@ def _doc(rules: Rules) -> dict:
         "compare": list(rules.compare),
         "net_classes": list(rules.net_classes),
         "device_ratings": list(rules.device_ratings),
+        "grid_nm": None if rules.grid_nm is None else str(rules.grid_nm),
     }
 
 

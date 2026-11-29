@@ -617,8 +617,20 @@ class _Query:
         op, first, *_ = operand
         if op == "gds":
             return {tuple(operand[1:3])}
-        if op in ("ref", "not", "interacting", "inside", "outside", "merge"):
+        if op in ("ref", "not", "merge"):
             return self._identity(first, seen)
+        if op in ("interacting", "inside", "outside"):
+            # A layer selected by part of itself is that layer: Magic's area rule takes
+            # metal1 touching metal1's non-contact types, which contain the base type
+            # metal1. Selected by anything else it is a subset (mim_bottom: metal3 under a
+            # MIM cap, `*mimcap` lacks metal3), and a rule on a subset does not describe
+            # the whole layer.
+            if len(operand) < 3:
+                return self._identity(first, seen)
+            base = self._principal(first) if isinstance(first, str) else None
+            if base is not None and base in self._members(operand[2]):
+                return self._identity(first, seen)
+            return set()
         if op == "size":
             # A halo produced from a named layer measures the halo, not that
             # layer. Magic's CIF reconstruction of paint sizes raw GDS inputs.

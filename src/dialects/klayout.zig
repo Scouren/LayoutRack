@@ -455,12 +455,25 @@ const Ctx = struct {
     }
 
     fn space1(c: *Ctx, chk: ir.Check) Error!void {
-        const e = chk.expr;
-        try c.out(chk, "{f}.space({f}, {s}, {s}{s})", .{
-            c.lv(c.g.inputsOf(e)[0]), c.len(e, .value), try c.metric(chk), try c.shield(chk),
-            c.corners(e),
-        });
+        try c.selfSpace(chk, c.lv(c.g.inputsOf(chk.expr)[0]));
         try c.axisRow(chk, .conservative, "");
+    }
+
+    /// Spacing within one layer. An unshielded source (Magic) flags the corner pairs
+    /// of two shapes but not the corners of one shape's two notches that face across
+    /// its own material, and flags parallel edges through another shape: the
+    /// shielded Euclidean check together with the projection check without shield
+    /// (klayout-recipes.md "Two-set spacing", z.diag).
+    fn selfSpace(c: *Ctx, chk: ir.Check, x: Var) Error!void {
+        const e = chk.expr;
+        const d = c.len(e, .value);
+        const m = try c.metric(chk);
+        const s = try c.shield(chk);
+        const k = c.corners(e);
+        if (std.mem.eql(u8, m, "euclidian") and std.mem.eql(u8, s, "transparent")) {
+            try c.out(chk, "{f}.space({f}, euclidian, shielded{s})", .{ x, d, k });
+            try c.out(chk, "{f}.space({f}, projection, transparent{s})", .{ x, d, k });
+        } else try c.out(chk, "{f}.space({f}, {s}, {s}{s})", .{ x, d, m, s, k });
     }
 
     /// Spacing between two type lists (klayout-recipes.md spacing, widespacing).
@@ -500,23 +513,41 @@ const Ctx = struct {
         try c.axisRow(chk, .conservative, "");
     }
 
-    /// `touching_ok` between two type lists (klayout-recipes.md "Two-set spacing"):
-    /// one list, `space`; two, `separation` of the inner list from the outer when
-    /// one holds the other, else of the first from the second. Material of the
-    /// lists that abuts is no error, nor is a list's material joined by another
-    /// of its type list through a shape of the other.
+    /// `touching_ok` between two type lists (klayout-recipes.md "Two-set spacing").
     fn touchingOk(c: *Ctx, chk: ir.Check, a: Var, b: Var) Error!void {
+        const ins = c.g.inputsOf(chk.expr);
+        assert(ins.len == 2);
+        try c.facing(chk, a, b, try c.relation(ins[0], ins[1]), true);
+    }
+
+    /// The facing check both flags share: one list, `space`; disjoint lists,
+    /// `separation`; lists that hold one another, the separation of the outer
+    /// edges of the inner list (those on the union's outline) from the union's
+    /// outline, since an edge that faces material of the other list is no
+    /// edge for Magic, and polygon `separation` would measure across it.
+    fn facing(c: *Ctx, chk: ir.Check, a: Var, b: Var, rel: Relation, wte: bool) Error!void {
         const e = chk.expr;
-        const ins = c.g.inputsOf(e);
+        assert(rel == .same or a.id != b.id);
+        if (rel == .same) return c.selfSpace(chk, a);
         const d = c.len(e, .value);
         const m = try c.metric(chk);
         const s = try c.shield(chk);
-        const sep = "{f}.separation({f}, {f}, {s}, {s}, without_touching_edges)";
-        assert(ins.len == 2);
-        switch (try c.relation(ins[0], ins[1])) {
-            .same => try c.out(chk, "{f}.space({f}, {s}, {s})", .{ a, d, m, s }),
-            .b_in_a => try c.out(chk, sep, .{ b, a, d, m, s }),
-            .a_in_b, .partial, .disjoint => try c.out(chk, sep, .{ a, b, d, m, s }),
+        const edge = "({f}.edges & {f}.edges).separation({f}.edges & {f}.edges, {f}, {s})";
+        switch (rel) {
+            .same => unreachable,
+            .disjoint => if (wte) {
+                try c.out(chk, "{f}.separation({f}, {f}, {s}, {s}, without_touching_edges)", .{
+                    a, b, d, m, s,
+                });
+            } else try c.out(chk, "{f}.separation({f}, {f}, {s}, {s})", .{ a, b, d, m, s }),
+            .a_in_b => try c.out(chk, edge, .{ a, b, b, b, d, m }),
+            .b_in_a => try c.out(chk, edge, .{ b, a, a, a, d, m }),
+            .partial => {
+                const u = c.nextTemp();
+                try c.w.print("t{d} = {f} | {f}\n", .{ u, a, b });
+                const f = "({f}.edges & t{d}.edges).separation({f}.edges & t{d}.edges, {f}, {s})";
+                try c.out(chk, f, .{ a, u, b, u, d, m });
+            },
         }
     }
 
@@ -524,17 +555,12 @@ const Ctx = struct {
     /// first list's material touching the second's other material: the edges they
     /// share, and their overlap where the lists are on different planes.
     fn touchingIllegal(c: *Ctx, chk: ir.Check, a: Var, b: Var) Error!void {
-        const e = chk.expr;
-        const ins = c.g.inputsOf(e);
-        const d = c.len(e, .value);
-        const m = try c.metric(chk);
-        const s = try c.shield(chk);
+        const ins = c.g.inputsOf(chk.expr);
         assert(ins.len == 2);
         const rel = try c.relation(ins[0], ins[1]);
-        if (rel == .same) return c.out(chk, "{f}.space({f}, {s}, {s})", .{ a, d, m, s });
-        try c.out(chk, "{f}.separation({f}, {f}, {s}, {s})", .{ a, b, d, m, s });
+        try c.facing(chk, a, b, rel, false);
         switch (rel) {
-            .same => unreachable,
+            .same => {},
             .disjoint => {
                 try c.out(chk, "{f} & {f}", .{ a, b });
                 try c.out(chk, "{f}.edges & {f}.edges", .{ a, b });
@@ -984,7 +1010,7 @@ test "two-set spacing is written in the measured form for each relation" {
     try std.testing.expect(!report.hasErrors());
     // a inside a|b: separation of a from the union, no self-space of a.
     try std.testing.expect(std.mem.indexOf(u8, text, "separation(l") != null);
-    const self_space = ".space(0.1, euclidian, transparent)).output(\"";
+    const self_space = ".space(0.1, projection, transparent)).output(\"";
     try std.testing.expect(std.mem.indexOf(u8, text, self_space ++ "in.ok") == null);
     try std.testing.expect(std.mem.indexOf(u8, text, ".edges & (l") != null);
     // one list, either flag: the self-space.

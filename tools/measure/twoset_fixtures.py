@@ -92,6 +92,12 @@ CASES = {  # name: [(type, x0, y0, x1, y1)]
     "bc.corner": [("b", 0, 0, 100, H), ("c", 100, H, 200, 2 * H)],
     "cc.corner": [("c", 0, 0, 100, H), ("c", 100, H, 200, 2 * H)],
     "aa.corner": [("a", 0, 0, 100, H), ("a", 100, H, 200, 2 * H)],
+    # a inside b, a slot of b ending 86 from a's corner (li.c2: a contact inside li beside a notch)
+    "ab.inside_notch": [("b", -300, -100, -150, 170), ("b", -150, 70, 200, 170), ("b", -50, -100, 0, 70),
+                        ("b", 0, 0, 200, 70), ("b", 100, -100, 200, 0), ("a", 0, -100, 100, 0)],
+    # one polygon, a Z: the corners of its two notches face across the bar, 99 apart (poly.2 on cells)
+    "z.diag": [("a", 0, 70, 300, 140), ("a", 0, 140, 100, 240), ("a", 170, -30, 300, 70)],
+    "z.diag_far": [("a", 0, 70, 300, 140), ("a", 0, 140, 100, 240), ("a", 180, -30, 300, 70)],
     "ae.over": [("a", 0, 0, 100, H), ("e", 50, 0, 150, H)],
     "ae.abut": [("a", 0, 0, 100, H), ("e", 100, 0, 200, H)],
     "ae.gap90": [("a", 0, 0, 100, H), ("e", 190, 0, 290, H)],

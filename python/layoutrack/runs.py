@@ -93,6 +93,12 @@ MAGIC = ["magic", "-dnull", "-noconsole", "-rcfile", "/dev/null", "-T"]
 # sky130's .magicrc has hard-coded build paths; what DRC and extraction need from it is below
 # (`drc euclidean` from extra; `ext2spice lvs` includes the rc's `ext2spice scale off`).
 MAGIC_DRC = r"""# Written by layoutrack.runs.job: Magic DRC, "why<TAB>llx lly urx ury" in nm, then "#end".
+# The rc's grid (sky130: `scalegrid 1 2` when the tech's lambda denominator is below 2):
+# without it Magic reads 5 nm GDS on a 10 nm grid and reports slivers that are not there.
+if {$env(LR_GRID) ne ""} {
+    lassign $env(LR_GRID) gn gd
+    if {[lindex [tech lambda] 1] < $gd} { scalegrid $gn $gd }
+}
 gds read $env(LR_LAYOUT)
 load $env(LR_TOP)
 # Checked flat: from a hierarchy, `drc listall why` leaves out errors found inside subcells
@@ -122,6 +128,12 @@ quit -noprompt
 """
 MAGIC_EXTRACT = r"""# Written by layoutrack.runs.job: Magic extraction to a SPICE netlist for LVS.
 drc off
+# The rc's grid (sky130: `scalegrid 1 2` when the tech's lambda denominator is below 2):
+# without it Magic reads 5 nm GDS on a 10 nm grid and reports slivers that are not there.
+if {$env(LR_GRID) ne ""} {
+    lassign $env(LR_GRID) gn gd
+    if {[lindex [tech lambda] 1] < $gd} { scalegrid $gn $gd }
+}
 gds read $env(LR_LAYOUT)
 load $env(LR_TOP)
 select top cell
@@ -197,7 +209,7 @@ def job(tool: str, stage: str, deck: str, *, layout: str, top: str, workdir: str
         if extra:
             raise ValueError(f"magic: unknown extra {sorted(extra)}; known: euclidean, style")
         inputs["script"] = w("driver.tcl")
-        env = {"LR_LAYOUT": layout, "LR_TOP": top}
+        env = {"LR_LAYOUT": layout, "LR_TOP": top, "LR_GRID": _rc_grid(deck)}
         if stage == "drc":
             outputs = {"report": w("report.txt"), "log": w("log.txt")}
             env |= {"LR_REPORT": outputs["report"], "LR_EUCLID": {True: "on", False: "off", None: ""}.get(euclid, euclid),
@@ -223,6 +235,22 @@ def job(tool: str, stage: str, deck: str, *, layout: str, top: str, workdir: str
         if os.path.exists(p):
             os.remove(p)
     return Job(tool, stage, tuple(argv), cwd, env, inputs, outputs)
+
+
+def _rc_grid(tech: str) -> str:
+    """The `scalegrid N D` of the rc script beside a tech file, as "N D" ("" if none), read
+    lexically like `_rc_euclidean`; the driver applies it under the rc's own guard."""
+    rc = os.path.join(os.path.dirname(tech), Path(tech).stem + ".magicrc")
+    try:
+        text = Path(rc).read_text(errors="replace")
+    except OSError:
+        return ""
+    found = ""
+    for line in text.splitlines():
+        w = line.split()
+        if len(w) >= 3 and w[0] == "scalegrid" and w[1].isdigit() and w[2].isdigit():
+            found = f"{w[1]} {w[2]}"
+    return found
 
 
 def _rc_euclidean(tech: str) -> bool | None:
