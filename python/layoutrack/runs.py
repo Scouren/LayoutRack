@@ -6,8 +6,8 @@ wrote, compare two runs. Standard library only.
     r = results(j)                          # Results(clean, markers, mismatches, ...)
     compare(r, results(other)).agree
 
-Supported plans: (klayout, drc), (klayout, lvs), (klayout, erc), (klayout, antenna), (klayout, density),
-(magic, drc), (magic, lvs) = extraction to SPICE, (magic, antenna), (magic, density), (netgen, lvs), (calibre, drc), (calibre, lvs). A Calibre run needs its licensed host:
+Supported plans: (klayout, drc), (klayout, lvs), (klayout, erc), (klayout, antenna), (klayout, density), (klayout, view),
+(magic, drc), (magic, lvs) = extraction to SPICE, (magic, pex) = RC extraction to SPICE, (magic, antenna), (magic, density), (netgen, lvs), (calibre, drc), (calibre, lvs). A Calibre run needs its licensed host:
 remote_run(j, os.environ["LAYOUTRACK_CALIBRE_HOST"], setup=os.environ["LAYOUTRACK_CALIBRE_SETUP"]).
 """
 from __future__ import annotations
@@ -26,8 +26,8 @@ from typing import Any, NamedTuple
 __all__ = ["Job", "job", "run", "remote_run", "remote_plan", "Marker", "Results", "results", "Diff", "compare"]
 
 SUPPORTED = (("klayout", "drc"), ("klayout", "lvs"), ("klayout", "erc"), ("klayout", "antenna"),
-             ("klayout", "density"), ("magic", "drc"), ("magic", "lvs"), ("magic", "antenna"), ("magic", "density"),
-             ("netgen", "lvs"), ("calibre", "drc"), ("calibre", "lvs"))
+             ("klayout", "density"), ("klayout", "view"), ("magic", "drc"), ("magic", "lvs"), ("magic", "pex"),
+             ("magic", "antenna"), ("magic", "density"), ("netgen", "lvs"), ("calibre", "drc"), ("calibre", "lvs"))
 # Calibre: a wrapper rule file names the layout and an ASCII results database, then includes the deck.
 CALIBRE_RULES = """// Written by layoutrack.runs.job: the run's settings, then the deck.
 LAYOUT PATH "{layout}"
@@ -199,6 +199,30 @@ puts $f "#end"
 close $f
 quit -noprompt
 """
+MAGIC_PEX = r"""# Written by layoutrack.runs.job: Magic extraction with resistance and coupling capacitance
+# (LR_CONLY empty), or capacitance to ground only (LR_CONLY=1), to a SPICE netlist.
+drc off
+@READ@
+load $env(LR_TOP)
+select top cell
+port makeall
+if {$env(LR_CONLY) ne ""} {
+    extract no coupling
+    extract all
+} else {
+    extract do resistance
+    extract all
+    ext2sim labels on
+    ext2sim
+    extresist tolerance 10
+    extresist all
+}
+ext2spice lvs
+ext2spice cthresh 0
+if {$env(LR_CONLY) eq ""} { ext2spice extresist on }
+ext2spice -o $env(LR_NETLIST)
+quit -noprompt
+"""
 
 
 def job(tool: str, stage: str, deck: str, *, layout: str, top: str, workdir: str,
@@ -215,6 +239,10 @@ def job(tool: str, stage: str, deck: str, *, layout: str, top: str, workdir: str
     sky130 ships none), Magic `antennacheck` after extraction, `deck` the tech file. `density`: KLayout the PDK's
     density deck (gf180), Magic extra={"density": Pdk.magic_density}: `cif list cover` on step_um tiles,
     judged in window_um windows of layout (a layout smaller than a window is one window).
+    Magic `pex` {"conly": True}: extraction with resistance and coupling capacitance to a SPICE netlist
+    (`layoutrack.extract.caps` reads its capacitors), or capacitance to ground only: the reference an RC
+    extraction's coupling is judged against. KLayout `view` {"lyp": layer properties file, "markers": a `.lyrdb`
+    (`layoutrack.marks`)}: the viewer's command, `deck` ignored.
     Calibre: deck and layout are copied into `workdir` (so the wrapper `rules.svrf` names
     them the same here and on a remote host); the run is `calibre -drc -hier rules.svrf`."""
     if (tool, stage) not in SUPPORTED:
@@ -227,6 +255,14 @@ def job(tool: str, stage: str, deck: str, *, layout: str, top: str, workdir: str
     inputs = {"deck": deck, "layout": layout}
     env: dict[str, str] = {}
 
+    if (tool, stage) == ("klayout", "view"):  # a viewer: no outputs, nothing to read back
+        keys = ("lyp", "markers")
+        if set(extra) - set(keys):
+            raise ValueError(f"klayout view: unknown extra {sorted(set(extra) - set(keys))}; known: lyp, markers")
+        inputs = {"layout": layout} | {k: os.path.abspath(extra[k]) for k in keys if extra.get(k)}
+        argv = ["klayout", "-e", layout] + [a for flag, k in (("-l", "lyp"), ("-m", "markers"))
+                                              if k in inputs for a in (flag, inputs[k])]
+        return Job(tool, stage, tuple(argv), cwd, env, inputs, {})
     if tool == "klayout":
         outputs = {"report": w("report.lvsdb" if stage == "lvs" else "report.lyrdb"), "log": w("log.txt")}
         rd = {"input": layout, "top_cell": top}
@@ -270,13 +306,14 @@ def job(tool: str, stage: str, deck: str, *, layout: str, top: str, workdir: str
         euclid, style = extra.pop("euclidean", None), extra.pop("style", "")
         paths = [os.path.abspath(p) for p in extra.pop("cell_paths", ())]
         density = extra.pop("density", None) if stage == "density" else None
+        conly = bool(extra.pop("conly", False)) if stage == "pex" else False
         if euclid is None and stage == "drc":
             euclid = _rc_euclidean(deck)
         if stage == "density" and density is None:
             raise ValueError("magic density needs extra={'density': pdk.magic_density} (style, step_um, window_um, layers)")
         if extra:
             raise ValueError(f"magic: unknown extra {sorted(extra)}; known: euclidean, style, cell_paths"
-                             + (", density" if stage == "density" else ""))
+                             + (", density" if stage == "density" else ", conly" if stage == "pex" else ""))
         inputs["script"] = w("driver.tcl")
         env = {"LR_LAYOUT": layout, "LR_TOP": top, "LR_GRID": _rc_grid(deck), "LR_CELLPATHS": ":".join(paths),
                "LR_PRELOAD": " ".join(_library_cells(layout, paths, top))}
@@ -294,6 +331,10 @@ def job(tool: str, stage: str, deck: str, *, layout: str, top: str, workdir: str
             env |= {"LR_STYLE": density["style"], "LR_STEP": str(density["step_um"]),
                     "LR_LAYERS": " ".join(f"{n} {v[0]}" for n, v in density["layers"].items())}
             script = MAGIC_DENSITY
+        elif stage == "pex":
+            outputs = {"netlist": w(top + (".conly" if conly else ".pex") + ".spice"), "log": w("log.txt")}
+            env |= {"LR_NETLIST": outputs["netlist"], "LR_CONLY": "1" if conly else ""}
+            script = MAGIC_PEX
         else:
             outputs = {"netlist": w(top + ".spice"), "log": w("log.txt")}
             env["LR_NETLIST"] = outputs["netlist"]
@@ -695,6 +736,12 @@ def results(j: Job) -> Results:
                 if not os.path.exists(j.outputs["netlist"]):
                     raise ValueError("Magic wrote no netlist")
                 netlist, why = j.outputs["netlist"], "extraction only: compare its netlist with a netgen job"
+            elif (j.tool, j.stage) == ("magic", "pex"):
+                if not os.path.exists(j.outputs["netlist"]):
+                    raise ValueError("Magic wrote no netlist")
+                netlist, why = j.outputs["netlist"], "extraction only: layoutrack.extract.caps reads its capacitance"
+            elif j.stage == "view":
+                raise ValueError("a viewer writes no results")
             elif (j.tool, j.stage) == ("magic", "antenna"):
                 markers = _magic_antenna(j.outputs["report"])
                 clean = not markers

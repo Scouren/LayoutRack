@@ -540,6 +540,45 @@ class KlayoutAntennaDensity(unittest.TestCase):
         self.assertTrue({"M1.4", "PL.8"} <= {m.rule for m in r.markers}, r.markers)
 
 
+@unittest.skipUnless(TOOLS["klayout"] and TOOLS["magic"], NEEDS.format("klayout, magic"))
+class Pex(unittest.TestCase):
+    """Two 200 nm met1 wires 140 nm apart, 20 um long, labelled a and b."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.d = tmp()
+        ruby = os.path.join(cls.d, "pair.rb")
+        cls.gds = os.path.join(cls.d, "pair.gds")
+        Path(ruby).write_text(f"""
+l = RBA::Layout.new
+l.dbu = 0.001
+top = l.create_cell("pair")
+m1 = l.layer(68, 20); lbl = l.layer(68, 5)
+top.shapes(m1).insert(RBA::Box.new(0, 0, 20000, 200))
+top.shapes(m1).insert(RBA::Box.new(0, 340, 20000, 540))
+top.shapes(lbl).insert(RBA::Text.new("a", RBA::Trans.new(100, 100)))
+top.shapes(lbl).insert(RBA::Text.new("b", RBA::Trans.new(100, 440)))
+l.write({cls.gds!r})
+""")
+        subprocess.run(["klayout", "-b", "-r", ruby], check=True, capture_output=True)
+
+    def caps(self, conly):
+        from layoutrack import extract
+        j = runs.job("magic", "pex", MAGIC_TECH, layout=self.gds, top="pair", workdir=os.path.join(self.d, str(conly)),
+                     extra={"conly": conly})
+        runs.run(j)
+        r = runs.results(j)
+        self.assertTrue(r.netlist, r.log[-500:])
+        return extract.caps(Path(r.netlist).read_text())
+
+    def test_coupling_is_extracted_and_conly_has_none(self):
+        rc, ground = self.caps(False), self.caps(True)
+        self.assertGreaterEqual(rc["coupling"], 1)
+        self.assertEqual(ground["coupling"], 0)
+        self.assertGreaterEqual(ground["ground"], 2)  # each wire's coupling lumped onto the substrate
+        self.assertGreater(rc["coupling_f"], 1e-15)   # 20 um at 140 nm: about 2 fF
+
+
 @unittest.skipUnless(os.environ.get("LAYOUTRACK_REMOTE_HOST"), "needs LAYOUTRACK_REMOTE_HOST (an ssh host)")
 class Remote(unittest.TestCase):
     """A shell-script tool planned as a Job, run on the host (a csh login shell is fine);
