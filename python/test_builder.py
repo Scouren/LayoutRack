@@ -173,7 +173,7 @@ class ClosedVocabulary(unittest.TestCase):
             lr.Deck("f", dbu_nm=0.5)
 
     def test_unknown_op_or_kind(self):
-        with self.assertRaisesRegex(AttributeError, r"no 'spacing'.*Check kinds: angle, area, .*edge_rule"):
+        with self.assertRaisesRegex(AttributeError, r"no 'spacing'.*Check kinds: angle, antenna, area, .*edge_rule"):
             self.d.spacing
         with self.assertRaisesRegex(AttributeError, r"no op 'sized'; it has: .*size"):
             self.m.sized

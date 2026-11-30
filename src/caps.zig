@@ -160,7 +160,7 @@ const ops_all = blk: {
 
 /// What the KLayout reader produces (`dialects/klayout_read.zig`).
 const klayout_read: Sets = .{
-    .checks = &.{ .width, .space, .enclose, .off_grid, .overlap },
+    .checks = &.{ .width, .space, .enclose, .off_grid, .overlap, .antenna },
     .ops = &.{
         .ref,          .gds,        .gds_any,  .empty,      .@"and",      .@"or",
         .not,          .xor,        .size,     .holes,      .with_area,   .interacting,
@@ -177,9 +177,10 @@ const klayout_read: Sets = .{
         .min_count,      .angle_limit,    .whole_edges,  .rect_filter,
         .min_projection, .max_projection, .cells,        .what,
         .language,       .grid_x,         .grid_y,       .inward,
-        .outward,        .at_start,       .at_end,
+        .outward,        .at_start,       .at_end,       .diode,
+        .diode_credit,
     },
-    .stages = &.{ .drc, .lvs },
+    .stages = &.{ .drc, .lvs, .antenna },
 };
 
 /// What the Magic reader produces (`dialects/magic.zig`).

@@ -192,7 +192,7 @@ def audit(out):
     for chk in canon["checks"]:
         msg = chk["message"]
         # Magic's markers carry the message's last parenthesised group, or the whole message.
-        paren[chk["id"]] = msg[msg.rfind("(") + 1:msg.rfind(")")] if msg.rstrip().endswith(")") else msg
+        paren[chk["id"]] = (msg[msg.rfind("(") + 1:msg.rfind(")")] if msg.rstrip().endswith(")") else msg) or chk["id"]
         if not msg and chk["view"]["kind"] == "overlap":  # exact_overlap: Magic's own marker text
             paren[chk["id"]] = "This layer can't abut or partially overlap between subcells"
         kind.setdefault(paren[chk["id"]], chk["view"]["kind"])
@@ -218,7 +218,10 @@ def audit(out):
                 verdict = "off_grid_case"
             known = {"conservative", "approximated"} if verdict == "calibre_more" else {
                 "unsupported", "permissive", "approximated"}
-            explained = verdict in ("agree", "off_grid_case") or bool(known & set(codes))
+            # An implied cut rule (`VIA2.implied.border`) is LayoutRack's reading of a squares-grid
+            # line: Magic draws the cut with its border and never checks it as a rule.
+            implied = ".implied." in rule and verdict == "calibre_more"
+            explained = verdict in ("agree", "off_grid_case") or implied or bool(known & set(codes))
             rows.append(("a", gds[:-4], kind.get(rule, "?"), rule, case, a, b, verdict,
                          ",".join(codes) if codes else "", "yes" if explained else "NO"))
     # (b) FreePDK45's deck vs its SVRF->SVRF rewrite.

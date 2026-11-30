@@ -26,7 +26,7 @@ const templates = @embedFile("klayout_erc.rb");
 pub const ops: []const schema.Op = &.{
     .label_short,  .label_open, .label_off_shape, .floating, .floating_gate, .floating_well,
     .well_tie,     .bulk,       .soft_connect,    .path_to,  .supply_short,  .overvoltage,
-    .tap_distance,
+    .tap_distance, .esd_path,
 };
 
 /// The options the templates read.

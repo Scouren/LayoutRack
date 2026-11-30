@@ -845,6 +845,7 @@ const Lower = struct {
                 return .bad;
             },
             .option => |o| return l.option(i, name, o, args),
+            .antenna => return l.antenna(i, args),
             .layout => return l.layout(i, name, recv, args),
             .input => return l.gdsInput(i, recv, args),
             .connect => |k| return l.connect(i, k, args),
@@ -1768,13 +1769,49 @@ const Lower = struct {
         const at = l.where(l.t.rows.items(.file)[i], l.line(i));
         try l.r.addCheck(.{
             .id = id,
-            .stage = .drc,
+            .stage = if (l.g().opOf(n.id) == .antenna) .antenna else .drc,
             .message = message,
             .expr = n.id,
             .file = if (at.path.len == 0) l.r.path else at.path,
             .line = at.line,
         }, l.run);
         return .none;
+    }
+
+    /// `antenna_check(gate, metal, ratio)` or with `[diode, credit]`: the metal of nets whose
+    /// metal area over gate area exceeds `ratio`, and exceeds `ratio + credit * diode area`
+    /// (measured in KLayout 0.30.8 and Calibre, docs/verification.md 19).
+    fn antenna(l: *Lower, i: usize, args: []const exec.Arg) Allocator.Error!Val {
+        assert(i < l.t.rows.len);
+        const items = try topItems(l.arena(), args);
+        if (items.len != 3 and items.len != 4) return l.unsupported(i, "'antenna_check' takes " ++
+            "gate, metal, a ratio and optionally [diode, credit]", .{});
+        const gate = (try l.argNode(i, args, 0, "antenna_check")) orelse return .bad;
+        const metal = (try l.argNode(i, args, 1, "antenna_check")) orelse return .bad;
+        const ratio = numberArg(args[items[2]]) orelse {
+            return l.unsupported(i, "'antenna_check': the ratio is not a whole number", .{});
+        };
+        var opts: std.ArrayList(Opt) = .empty;
+        try opts.append(l.arena(), .{ .key = .value, .value = .{ .int = ratio } });
+        if (items.len == 4) {
+            const at = items[3];
+            if (args[at] != .list or args[at].list != 2 or args[at + 1] != .proxy) {
+                return l.unsupported(i, "'antenna_check': one [diode, credit] pair is read", .{});
+            }
+            const credit = numberArg(args[at + 2]) orelse {
+                return l.unsupported(i, "'antenna_check': the credit is not a whole number", .{});
+            };
+            const diode = switch (l.vals[args[at + 1].proxy]) {
+                .node => |n| n,
+                else => return l.unsupported(i, "'antenna_check': the diode is not a layer", .{}),
+            };
+            try opts.append(l.arena(), .{
+                .key = .diode,
+                .value = .{ .name = try l.layerName(diode) },
+            });
+            try opts.append(l.arena(), .{ .key = .diode_credit, .value = .{ .int = credit } });
+        }
+        return l.made(i, .antenna, &.{ gate.id, metal.id }, opts.items, .region);
     }
 
     // ---- LVS ----
@@ -2195,6 +2232,8 @@ const Method = union(enum) {
     def,
     /// LVS and antenna calls: phase 6/7.
     deferred,
+    /// `antenna_check(gate, metal, ratio [, [diode, credit]])`.
+    antenna,
     option: OptionKind,
     layout,
     input,
@@ -2483,7 +2522,7 @@ const methods = std.StaticStringMap(Method).initComptime(.{
     .{ "split_gates", .deferred },
     .{ "same_nets!", .deferred },
     .{ "connect_explicit", .deferred },
-    .{ "antenna_check", .deferred },
+    .{ "antenna_check", .antenna },
     // callbacks
     .{ "DRCLayer.new", .new_layer },
     .{ "data", .data },
@@ -2592,6 +2631,15 @@ fn topItems(arena: Allocator, args: []const exec.Arg) Allocator.Error![]const us
     }
     assert(out.items.len <= args.len);
     return out.items;
+}
+
+/// A whole number given as an integer or a float with no fraction.
+fn numberArg(a: exec.Arg) ?i64 {
+    return switch (a) {
+        .int => |v| v,
+        .float => |d| decOf(d).toInt(),
+        else => null,
+    };
 }
 
 fn decOf(d: exec.Decimal) Decimal {

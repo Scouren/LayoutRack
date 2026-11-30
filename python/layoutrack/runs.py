@@ -378,7 +378,9 @@ def _klayout(path: str) -> list[Marker]:
         values = [v.text or "" for v in item.iter("value")]
         # ERC markers carry a text value `anchor:labels=A|B`, `anchor:point=x,y` or `anchor:region=l,b,r,t`
         anchor = next((_anchor(t) for t in values if "anchor:" in t), None)
-        xy = [float(v) for v in NUM.findall(" ".join(t for t in values if "anchor:" not in t))]
+        # named values (`[#ratio] float: 240`, an antenna marker's numbers) are not geometry
+        geometry = [t for t in values if "anchor:" not in t and not t.startswith("[#")]
+        xy = [float(v) for v in NUM.findall(" ".join(geometry))]
         for f in frames(item.findtext("cell") or top):
             pts = [f(x, y) for x, y in zip(xy[0::2], xy[1::2])]
             box = _bbox([v * 1000 for p in pts for v in p]) if pts else (0, 0, 0, 0)

@@ -56,6 +56,7 @@ CHECKS = (
     check("soft_connect", "soft_connect", "nwell", "ntap"), check("path_to", "path_to"),
     check("supply_short", "supply_short"), check("overvoltage", "overvoltage"),
     check("tap_distance", "tap_distance", "diff", "tap", {"value": "5"}),
+    check("esd_path", "esd_path", "met1", {"net_kind": "ground", "device": NFET}),
 )
 
 
@@ -73,7 +74,7 @@ def rules(soft=False, latch=True):
     mos = dict(params={"W": "gate_width", "L": "gate_length"}, cls="mos4")
     devices = (lr.DeviceRule(NFET, "ngate", {"S": "nsd", "G": "poly", "D": "nsd", "B": "psub"}, **mos),
                lr.DeviceRule(PFET, "pgate", {"S": "psd", "G": "poly", "D": "psd", "B": "nwell"}, **mos))
-    checks = CHECKS if latch else tuple(c for c in CHECKS if c.id != "tap_distance")
+    checks = CHECKS if latch else tuple(c for c in CHECKS if c.id not in ("tap_distance", "esd_path"))
     return lr.Rules(1.0, layers(), checks, connects, devices, None, (), (), tuple(nets),
                     tuple(pdk.device_ratings()))
 

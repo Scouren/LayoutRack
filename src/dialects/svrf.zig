@@ -1728,25 +1728,25 @@ pub const caps: caps_mod.Caps = .{
     .write = .{
         .checks = &.{
             .width,     .space,        .enclose, .area, .off_grid, .angle, .rect_only, .max_width,
-            .edge_rule, .tap_distance,
+            .edge_rule, .tap_distance, .antenna,
         },
         .ops = &.{
             .ref,      .gds,      .gds_any, .extent,     .empty,       .@"and",      .@"or",
             .not,      .xor,      .size,    .open,       .close,       .interacting, .inside,
             .outside,  .covering, .edges,   .coincident, .edge_filter, .with_area,   .holes,
-            .extended,
+            .extended, .boundary,
         },
         .options = &.{
-            .inward,          .outward,         .at_start,    .at_end,
-            .value,           .cmp,             .metric,      .angled,
-            .shielded,        .corner_touch,    .acute,       .scope,
-            .zero_enclosure,  .outside,         .touching_ok, .touching_illegal,
-            .absence_ok,      .absence_illegal, .directional, .negate,
-            .dx,              .dy,              .corner,      .bend_illegal,
-            .horizon,         .four_way,        .ok_types,    .corner_types,
-            .corner_distance,
+            .inward,          .outward,         .at_start,     .at_end,
+            .value,           .cmp,             .metric,       .angled,
+            .shielded,        .corner_touch,    .acute,        .scope,
+            .zero_enclosure,  .outside,         .touching_ok,  .touching_illegal,
+            .absence_ok,      .absence_illegal, .directional,  .negate,
+            .dx,              .dy,              .corner,       .bend_illegal,
+            .horizon,         .four_way,        .ok_types,     .corner_types,
+            .corner_distance, .diode,           .diode_credit,
         },
-        .stages = &.{ .drc, .lvs },
+        .stages = &.{ .drc, .lvs, .antenna },
     },
     .reasons = &.{
         .{ .construct = "squares_grid", .why = "contact cuts a tool generates itself are not " ++
@@ -1761,8 +1761,6 @@ pub const caps: caps_mod.Caps = .{
             "operation that sizes each tile of a shape to a minimum" },
         .{ .construct = "bridge", .why = "Magic's bridge is a tile algorithm; SVRF has no " ++
             "operation that fills the box between two corners" },
-        .{ .construct = "boundary", .why = "a cell's abutment box is per cell; an SVRF layer " ++
-            "operation does not see which cell a shape is in" },
         .{ .construct = "plane", .why = "a plane-limited edge rule has no SVRF form measured" },
     },
 };
@@ -2062,6 +2060,8 @@ pub const W = struct {
         switch (op) {
             .ref => return w.writeAll(c.names.get(g.opt(id, .what).?.name).?),
             .gds, .gds_any => return w.writeAll((try c.original(id)).name),
+            // The abutment box is the one rectangle of the boundary layer: its own shapes.
+            .boundary => return c.expr(ins[0], depth + 1, pos),
             else => {},
         }
         if (pos == .operand) try w.writeByte('(');
@@ -2177,7 +2177,7 @@ pub const W = struct {
             },
             .@"and", .@"or", .not, .xor => try c.inputsWhy(id, depth),
             .interacting, .inside, .outside, .covering => try c.inputsWhy(id, depth),
-            .coincident, .edges, .holes => try c.inputsWhy(id, depth),
+            .coincident, .edges, .holes, .boundary => try c.inputsWhy(id, depth),
             .extended => blk: {
                 const a = g.opt(id, .at_start);
                 const b = g.opt(id, .at_end);
@@ -2420,6 +2420,7 @@ pub const W = struct {
         switch (op) {
             .width, .area, .rect_only, .enclose => {},
             .tap_distance => if (g.inputsOf(e).len != 2) return missing("tap layer"),
+            .antenna => return c.antennaWhy(e),
             .edge_rule => {
                 if (!flagOf(g, e, .four_way)) return no("edge_rule", "only the four-way form " ++
                     "(edge4way) is measured; Magic's two-way `edge` rules are not");
@@ -2522,6 +2523,7 @@ pub const W = struct {
             .rect_only => try w.print("NOT RECTANGLE {f} ORTHOGONAL ONLY\n", .{a}),
             .edge_rule => try c.edgeRule(chk),
             // Latch-up: the diffusion outside every tap grown by the distance (square corners).
+            .antenna => try c.antenna(chk),
             .tap_distance => try w.print("{f} NOT (SIZE {f} BY {f})\n", .{
                 a, Op{ .c = c, .id = g.inputsOf(e)[1] }, g.opt(e, .value).?.len.um,
             }),
@@ -2529,6 +2531,45 @@ pub const W = struct {
             else => unreachable, // checkWhy refused it
         }
         try c.formRows(chk);
+    }
+
+    /// Why an antenna check has no SVRF form here: `AREA()` names layers, so the gate, the metal
+    /// and the diode must each be a named layer.
+    fn antennaWhy(c: *W, e: NodeId) Allocator.Error!?Why {
+        const g = c.g;
+        for (g.inputsOf(e)) |i| switch (g.opOf(c.resolve(i))) {
+            .gds, .gds_any => {},
+            else => return no("antenna", "the gate and metal must be drawn layers: SVRF " ++
+                "AREA() takes layer names, and a derived layer has none here"),
+        };
+        if (c.optNode(e, .diode)) |d| switch (g.opOf(c.resolve(d))) {
+            .gds, .gds_any => {},
+            else => return no("antenna", "the diode must be a drawn layer"),
+        };
+        return null;
+    }
+
+    /// `NET AREA RATIO metal gate [diode] > ratio [AREA(metal) / AREA(gate) - credit *
+    /// AREA(diode)]`
+    /// (measured on Calibre against KLayout's antenna_check, docs/verification.md 19).
+    fn antenna(c: *W, chk: ir.Check) write_mod.Error!void {
+        const g = c.g;
+        const e = chk.expr;
+        const ins = g.inputsOf(e);
+        assert(ins.len == 2);
+        const gate: Op = .{ .c = c, .id = ins[0] };
+        const metal: Op = .{ .c = c, .id = ins[1] };
+        const ratio = g.opt(e, .value).?.int;
+        const diode = c.optNode(e, .diode);
+        const w = c.w;
+        try w.print("NET AREA RATIO {f} {f}", .{ metal, gate });
+        if (diode) |d| try w.print(" {f}", .{Op{ .c = c, .id = d }});
+        try w.print(" > {d}\n[AREA({f}) / AREA({f})", .{ ratio, metal, gate });
+        if (diode) |d| {
+            const credit = if (g.opt(e, .diode_credit)) |v| v.int else 0;
+            try w.print(" - {d} * AREA({f})", .{ credit, Op{ .c = c, .id = d } });
+        }
+        try w.writeAll("]\n");
     }
 
     /// The layer an option names (`ok_types`, `corner_types`), or null when unset or `0`.
@@ -2643,6 +2684,14 @@ pub const W = struct {
             },
             else => {},
         }
+        for (g.inputsOf(e)) |i| if (c.hasOp(i, .boundary, 0)) {
+            try write_mod.row(r, .@"error", .permissive, id, "{s}: the abutment box is each " ++
+                "cell's own and one rectangle: written as the boundary layer's own shapes in " ++
+                "the flat layout, so a shape in a cell with no box is not flagged when a cell " ++
+                "above it has one, and a boundary layer that is not one rectangle per cell is " ++
+                "not its bounding box", .{id});
+            break;
+        };
     }
 
     /// `INTERNAL`, `EXTERNAL`, `ENCLOSURE` or `RECTANGLE ENCLOSURE`, every

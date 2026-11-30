@@ -176,6 +176,25 @@ lr_t_tap_distance = lambda do |cat, o, ls, a, b|
   end
 end
 
+lr_t_esd_path = lambda do |cat, o, ls, a, b|
+  # A pad is a net with shapes of the input layer; it is clamped when a device named `device` has
+  # one channel end (S or D) on it and the other on a net of kind `net_kind` (any supply when absent).
+  supply = lambda { |ks| ks.include?("power") || ks.include?("ground") }
+  want = lambda { |ks| o["net_kind"] ? ks.include?(o["net_kind"]) : supply.call(ks) }
+  lr_nl.each_circuit do |c|
+    devices = c.each_device.to_a.select { |d| o["device"].nil? || d.device_class.name.casecmp?(o["device"]) }
+    c.each_net do |n|
+      next if lr_l2n.shapes_of_net(n, a[0].data, true).is_empty?
+      clamped = devices.any? do |d|
+        ends = %w[S D].map { |t| lr_term_net.call(d, t) }.compact
+        ends.any? { |x| x.cluster_id == n.cluster_id } &&
+          ends.any? { |x| x.cluster_id != n.cluster_id && want.call(lr_kinds.call(x)) }
+      end
+      lr_mark_net.call(cat, c, n, ls) unless clamped
+    end
+  end
+end
+
 lr_t_path_to = lambda do |cat, o, ls, a, b|
   # Nets joined by a channel (mos S-D, resistor A-B) form a group, supply nets not joining any.
   # A net with a channel terminal must have a group that touches a supply of kind net_kind

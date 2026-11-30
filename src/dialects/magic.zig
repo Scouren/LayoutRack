@@ -2424,7 +2424,8 @@ const extract_deferred = std.StaticStringMap([]const u8).initComptime(.{
     .{ "fetresist", pex },
     .{
         "antenna",
-        "antenna rules, read with ERC (phase 7)",
+        "per-net antenna ratios by sidewall or surface area (`model partial`): not measured " ++
+            "against Magic's antennacheck, so not read; docs/verification.md 19",
     },
     .{ "tiedown", "antenna tie-down types, read with ERC (phase 7)" },
     .{ "fet", "an old-style device line, read with devices (phase 6)" },

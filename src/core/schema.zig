@@ -169,8 +169,15 @@ pub const Op = enum(u8) {
     /// Latch-up: every diffusion (first input) is within `value` of a tap (second input),
     /// measured as the square grow of `size` is (a corner is `value` away on both axes).
     tap_distance,
+    /// Every net that has shapes of the input layer (a pad) has a clamp: a device named `device`
+    /// with one channel end on the net and the other on a net of `net_kind`.
+    esd_path,
     /// Every net reaches a net of `net_kind` through device channels.
     path_to,
+    /// Antenna ratio: on every net, the area of the second input (a metal) over the area of the
+    /// first (the gates on the net) must not exceed `value`; a net with `diode` area `a` may
+    /// reach `value + diode_credit * a` (um2). Nets are the connections of the rule set.
+    antenna,
     /// A net that is in two supply classes at once (power with ground, or two power voltages).
     supply_short,
     /// A device with a gate or channel net above its `device_rating`.
@@ -203,6 +210,7 @@ pub fn info(op: Op) OpInfo {
         .with_area => .{ .inputs_min = 1, .inputs_max = 1, .value = .area },
         .width, .off_grid, .max_width, .rect_only => check(1, 1, .length),
         .overlap => check(1, 2, .length),
+        .antenna => check(2, 2, .int),
         .space => check(1, 2, .length),
         .enclose, .extend, .edge_rule => check(2, 2, .length),
         .area => check(1, 1, .area),
@@ -224,7 +232,7 @@ pub fn info(op: Op) OpInfo {
         .named_value => check(1, 1, .name),
         .label_short, .label_open, .label_off_shape, .floating_gate => erc(0),
         .bulk, .path_to, .supply_short, .overvoltage => erc(0),
-        .floating => erc(1),
+        .floating, .esd_path => erc(1),
         .floating_well, .well_tie, .soft_connect, .tap_distance => erc(2),
     };
     assert(i.inputs_max >= i.inputs_min);
@@ -345,6 +353,10 @@ pub const Key = enum(u8) {
     outward,
     at_start,
     at_end,
+    /// `antenna`: the layer of diodes whose area raises a net's allowed ratio, and by how much per
+    /// um2 of diode.
+    diode,
+    diode_credit,
     /// `grow_min`, `bridge`: the grid the result's box sides are moved out to; unset: none.
     grid,
     /// `grow_min`, `bridge`: the unit of the integer arithmetic (Magic's layout grid).
@@ -495,6 +507,8 @@ pub fn keyType(op: Op, key: Key) ValueType {
         .min_projection, .max_projection => .length,
         .wide_width_max, .eol_width, .eol_within => .length,
         .grid, .unit, .inward, .outward, .at_start, .at_end => .length,
+        .diode => .name,
+        .diode_credit => .int,
         .same_net, .ports, .pin_labels => .flag,
         .net_kind, .device => .name,
         .count, .file => .name,
@@ -516,7 +530,7 @@ pub fn required(op: Op) []const Key {
         .grow_min => &.{ .value, .unit },
         .bridge => &.{ .value, .spacing, .unit },
         .width, .space, .enclose, .extend, .area, .angle, .max_width, .edge_rule => &.{.value},
-        .tap_distance => &.{.value},
+        .tap_distance, .antenna => &.{.value},
         .named_value, .open, .close, .snap, .to_region, .with_area => &.{.value},
         .with_holes, .with_angle, .edge_filter => &.{ .value, .cmp },
         else => &.{},
@@ -582,7 +596,7 @@ pub fn words(key: Key) []const []const u8 {
 
 /// ERC checks of PLAN 4.4 that a later phase (7b) reads and writes: a reader that meets one
 /// makes an `unsupported` row naming that phase.
-pub const erc_later = [_][]const u8{ "domain_crossing", "esd_path", "antenna" };
+pub const erc_later = [_][]const u8{"domain_crossing"};
 
 /// What a net class says of a net (`ir.NetClass`).
 pub const NetKind = enum { power, ground, signal };
@@ -652,6 +666,7 @@ fn optional(comptime op: Op) []const Key {
         .squares_grid => &.{ .grid_x, .grid_y, .centered },
         .merge => &.{.min_count},
         .grow_min, .bridge => &.{.grid},
+        .antenna => &.{ .diode, .diode_credit },
         .extended => &.{ .inward, .outward, .at_start, .at_end },
         .interacting, .inside, .outside, .covering => &.{ .negate, .count },
         .rectangles, .squares => &.{.negate},
@@ -674,7 +689,7 @@ fn optional(comptime op: Op) []const Key {
         }),
         .@"opaque" => &.{ .file, .line, .cells, .dx, .dy },
         .label_short, .label_open, .label_off_shape, .floating_gate => &erc_keys,
-        .bulk, .path_to, .supply_short, .overvoltage => &erc_keys,
+        .bulk, .path_to, .supply_short, .overvoltage, .esd_path => &erc_keys,
         .floating, .floating_well, .well_tie, .soft_connect => &erc_keys,
         else => &.{},
     };

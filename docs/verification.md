@@ -425,7 +425,7 @@ and a case where either tool flagged something.
 | angle | 5 |  |  |  |  |
 | area | 19 |  |  |  |  |
 | edge_rule | 13 |  |  |  |  |
-| enclose | 22 | 2 |  |  |  |
+| enclose | 22 | 9 |  |  |  |
 | extend |  |  |  | 5 |  |
 | max_width | 39 | 1 |  |  |  |
 | rect_only | 2 | 1 |  |  |  |
@@ -515,9 +515,12 @@ written, with an `approximated` row.
 
 Audit (a) re-run on the deck the writer now emits (`audit_svrf.sh`): the `edge_rule` row of 8.4 is 13 agree,
 0 unsupported. The `plane`-limited form and Magic's two-way `edge` rule stay unsupported (neither is in
-sky130A.tech). The audit also lists 7 rows with no explaining report row, all `VIA2.implied.border` (the cut
-border of the implied via2 rules) flagged by Calibre on the `illegal.*` mimcap cases: not an edge rule; Magic
-never checks that border, and the audit's rule table has no id for it.
+sky130A.tech). The audit lists 211 rows, 0 unexplained. Seven of the `enclose` rows (9 `calibre_more`: 2 conservative, 7
+below) are `VIA2.implied.border`, the cut border of the implied via2 rules, flagged by Calibre on the `illegal.*`
+mimcap cases: Magic never checks that border (it draws the cut with it), and the rule has no message, so the
+audit could not name it; `svrf_fixtures.py` now keys such rules by id and counts an implied rule that Calibre
+alone flags as explained. The implied rules are written by code this work did not change; the `ENCLOSURE ... < 0` it emits for a
+border of 0 (mcon) is what stopped the deck compiling on Calibre, and is skipped now.
 
 ## 9. Magic writer: round trip and foreign rules
 
@@ -1019,6 +1022,12 @@ stub prelude records generically (`forget`, `count`, `with_bbox_*`, `with_angle(
 | gf180mcuD `gf180mcu.lvs` | 102 connects, 92 devices, 15 compare | 0 | 0 |
 | sky130A `sky130A_mr.drc` | 224 checks (beol, feol, offgrid, seal, floating_met) | 0 | 0 |
 
+Re-measured with `tools/measure/deck_rows.py` after this change: IHP `ihp-sg13g2.drc` 547 checks, 30 error rows
+(was 38); gf180mcuD `main.drc` 607 checks, 73 error rows (was 148). What is left, by call: gf180 `with_length(.., both)` 9,
+`centers` 6, `sized` 3, `nets` 3, `not_in` 2, `props_eq` and `props_ne` 4, `with_area` 1, `corners` 1, `in` 1,
+`overlap` inside a `drc()` expression 1, and 42 rules that need one of those; IHP `props_ne` 5, `nets` 4,
+`without_touching_edges` 3, `props_eq` 2, `with_angle` 1, and 15 rules that need one of those.
+
 `overlap(other, d)` (a two-layer check, as `overlap` of the canonical rules already was for Magic) and
 `extended_in(d)`, `extended_out(d)` (the new canonical `extended`, with `inward`, `outward`, `at_start`, `at_end`;
 written for KLayout as `extended` and for SVRF as `EXPAND EDGE ... INSIDE BY ... OUTSIDE BY ... EXTEND BY`) are
@@ -1106,10 +1115,17 @@ cells, so the check is left out of that run) are unchanged. Written for SVRF as 
 run on Calibre over the same two fixtures it marks the island (9000, 0 to 9500, 420 nm: the diffusion
 itself) once and the twin not at all, as KLayout does.
 
-`domain_crossing`, `esd_path` and `antenna` are not written here: a reader that meets one makes an
-`unsupported` row naming phase 7b (`schema.erc_later`). They need facts no manifest holds yet (the level
-shifter and clamp cells of a PDK, the pad nets) or the antenna and density machinery (issue #2). Calibre
-PERC and SVRF ERC statements are not read: no ERC has run on Calibre here beyond the `tap_distance` form.
+`esd_path(pad, device, net_kind)` (phase 7b): every net with shapes of the pad layer has a clamp, a device named
+`device` with one channel end (S or D) on the net and the other on a net of `net_kind`. A KLayout ERC template; its
+fixture puts a met1 pad on the drain of the lone nMOS: flagged (with `path_to`) when the nMOS's source floats, clean
+when it is tied to VGND. Not written for SVRF (below).
+
+`domain_crossing` is not written: it needs the driving and the receiving supply of a net, which the net classes do
+not say (a gate net is driven by the devices on it, whose supply is a source net two hops away), and a PDK's
+level-shifter cells, which no manifest lists; a reader that meets it makes an `unsupported` row naming phase 7b
+(`schema.erc_later`). Antenna is section 19. Calibre PERC and SVRF ERC statements are not read or written: SVRF
+has no ERC statement this repository has measured, and PERC rule files are arbitrary Tcl (PLAN section 12,
+decision 5); the only ERC run on Calibre is the `tap_distance` form as a DRC rule.
 
 Reproduce: `nix develop .#check -c python3 -m unittest test_erc -v` from `python/` (11 tests, about 70 s);
 the fixtures alone: `klayout -b -r tools/measure/erc_fixtures.py -rd out=DIR`.
@@ -1129,10 +1145,10 @@ KLayout helpers (`src/dialects/klayout_cif.rb`) on the same GDS and prints the s
 
 | operation | canonical form | KLayout | SVRF |
 |---|---|---|---|
-| `grow-min d` | `grow_min(value, unit, grid)` | `lr_grow_min`, Magic's integer arithmetic on the rectangles | unsupported: no operation sizes each tile |
-| `bridge s w` | `bridge(spacing, value, unit, grid)` | `lr_bridge`, the fill box between corner pairs | unsupported, as above |
+| `grow-min d` | `grow_min(value, unit, grid)` | `lr_grow_min`, Magic's integer arithmetic on the rectangles | unsupported: a tile grows about its own centre by an amount that depends on its own size, and no SVRF operation sizes by a per-shape amount |
+| `bridge s w` | `bridge(spacing, value, unit, grid)` | `lr_bridge`, the fill box between corner pairs | unsupported: the box is a function of the two shapes' corners (a `sqrt` of their gap and overlap), which no SVRF operation takes |
 | `mask-hints N` | `empty`, with an `assumed` row | `polygon_layer` | `(EXTENT) NOT (EXTENT)` |
-| `boundary` | `boundary(abutment layer)` | `layer.extents`, with a `permissive` row | unsupported: cells are not visible to a layer operation |
+| `boundary` | `boundary(abutment layer)` | `layer.extents`, with a `permissive` row | the layer itself, with a `permissive` row (a layer operation does not see cells; one rectangle per cell is its own bounding box) |
 
 **`grow-min`.** Magic walks its tiles (maximal horizontal strips, joined vertically when two have the
 same x range). A tile narrower than `d` grows in x about its centre, a tile shorter than `d` in y;
@@ -1170,7 +1186,10 @@ layout unit, then moved out to the grid. The first argument only gates (the resu
 | eighteen cases of gaps, overlaps, corners and L shapes of boxes, three (s, w) pairs | 54 | 51 |
 
 The three that differ are an L-shaped tile with a corner pair inside it. The overlap case
-(`cifBridgeFunc2`, two tiles that overlap at a corner by less than `w`) is not written.
+(`cifBridgeFunc2`, two tiles that overlap at a corner by less than `w`) is not written: it works on the
+plane's space tiles at the inside corners of two overlapping shapes, which needs Magic's whole tile
+plane (the strips of the space around the shapes). The writer says so in its `approximated` row; the
+case is not measured.
 
 **`mask-hints N`.** Magic adds the rectangles stored in the cell property `MASKHINTS_N`. They are
 stored only when `gds read` is told to make hints (`gds maskhints`), for a layer that has a
@@ -1185,3 +1204,42 @@ as Magic runs it.
 style's `boundary` paints that box. The canonical `boundary` takes the cifinput layer; KLayout has
 no per-cell view of a flat run, so `layer.extents` stands for it. A shape in a cell with no box
 under a cell that has one is flagged by Magic and not by that form, so the writer says `permissive`.
+
+## 19. Antenna ratios and density
+
+**Antenna.** `antenna(gate, metal)` is a canonical check: on every net, the area of `metal` over the area
+of `gate` must not exceed `value` (a whole number); a net with area `a` of `diode` (µm²) may reach
+`value + diode_credit * a`. The nets are the rule set's `connect` statements. Written for KLayout as
+`antenna_check(gate, metal, value[, [diode, credit]])` after `connect()` calls (a via is two), for SVRF as
+`NET AREA RATIO metal gate [diode] > value [AREA(metal) / AREA(gate) - credit * AREA(diode)]` after the
+`CONNECT` lines. Read from KLayout (`antenna_check`, stage `antenna`). The SVRF form needs the gate, metal
+and diode to be drawn layers (`AREA()` names layers). Not read: Magic's `antenna` lines, SVRF
+`NET AREA RATIO` (free-form formulas; FreePDK45's are cumulative and use `* !AREA(diode)`), LEF `ANTENNA*`.
+
+Fixtures (`tools/measure/antenna_fixtures.py`, neutral layers; a gate is 0.25 µm², the metal a 1 µm strip, the
+limit 100, so 25 µm² of metal is the limit), KLayout 0.30.8 and Calibre 2026.1 on the deck written from one
+rule set (`test_antenna.py`); the same cases are flagged by both:
+
+| case | metal µm² / gate µm² | ratio | flagged |
+|---|---|---|---|
+| below, at, above | 24.75, 25, 25.25 / 0.25 | 99, 100, 101 | above only: the test is `>` |
+| far_below, far_above | 10, 60 / 0.25 | 40, 240 | far_above |
+| two_gates_80, two_gates_120 | 40, 61.2 over two gates, 0.5 | 80, 122 | the second: the gate areas of a net add (80 would be 160 per gate) |
+| no_gate | 60 / none | | not flagged |
+| two_levels_20_20 | metal1 20 µm² and metal2 20 µm² over one gate | 80 | not flagged: the checked metal is the one named |
+| diode_on_metal, diode_apart | 60 over 0.25, diode of 1 µm² on / off the net | 240 | credit 130 flags the first, credit 150 does not (240 - 150 = 90); a diode off the net never relieves |
+
+KLayout's marker values give the arithmetic: `ratio` is the net's metal over gate area and `max_ratio_eff`
+is `ratio + credit * diode area` (110 for credit 10 and a diode of 1 µm²); the marker is the metal of the net.
+Calibre's formula `AREA(m)/AREA(g) - credit * AREA(d)` against the same limit flags the same cases for
+credits 10, 130, 150 and 1000. Cumulative antenna rules (a metal's ratio including the lower metals) are
+written by naming the union as the metal layer in KLayout; the SVRF form needs a named layer.
+
+**Density.** Not written. `with_density` in KLayout takes tiles centred on the bounding box of the layer
+unless `tile_origin` and `tile_count` are given, and with a step smaller than the size the origin is the
+centre of the first tile (`tile_origin(0, 0)`, size 50, step 25 gave tiles at -12.5, 12.5, ...), and a tile
+that sticks out of the layout is measured against its whole area. Calibre's `DENSITY ... WINDOW w STEP s`
+gave one merged marker for the same layer, so the windows could not be compared tile for tile. A canonical
+`density(window, step, range)` needs the grid origin and the edge tiles fixed first (both tools, and
+`INSIDE OF LAYER` on Calibre); that measurement is open. gf180mcuD's `density.drc` is not a windowed check:
+it compares whole-die area ratios in Ruby.

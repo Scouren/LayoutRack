@@ -154,7 +154,7 @@ output of that graph plus a summary view.
 | tile | `grow_min(value, unit, grid)`, `bridge(spacing, value, unit, grid)`, `boundary(layer)` | Magic's tile operations, measured in verification.md 18; KLayout only |
 | edge | `edges`, `edge_filter(angle, length)`, `inside_part`, `outside_part`, `extended(at_start, at_end, outward, inward)`, `coincident`, `first`, `second`, `to_region(e)` | `extended` is written for KLayout and SVRF (`EXPAND EDGE`) |
 | check | `width`, `space`, `notch`, `isolated`, `separation`, `enclosing`, `enclosed`, `overlap` | to `pairs`; options below |
-| aggregate | `density(window, step, range)`, `antenna(gate, metals, ratio, diode_credit)` | |
+| aggregate | `density(window, step, range)`, `antenna(gate, metal)` | `antenna` is a check with `value` (the ratio), `diode` and `diode_credit`, written for KLayout and SVRF (verification.md 19); `density` is not written: its windows are not reconciled between tools |
 | grid | `off_grid(grid)`, `bad_angle(allowed)` | |
 | output | `output(id, message)` | a rule: id, stage, message, switch condition |
 

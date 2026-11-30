@@ -37,8 +37,8 @@ const Error = write_mod.Error;
 pub const caps: caps_mod.Caps = .{
     .write = .{
         .checks = &.{
-            .width,   .space, .enclose, .extend, .edge_rule, .area, .angle, .max_width, .rect_only,
-            .overlap,
+            .width,     .space,   .enclose, .extend, .edge_rule, .area, .angle, .max_width,
+            .rect_only, .overlap, .antenna,
         },
         .ops = &.{
             .ref,    .gds,      .gds_any, .extent,   .empty,     .@"and",      .@"or",
@@ -52,9 +52,10 @@ pub const caps: caps_mod.Caps = .{
             .horizon,      .wide_width, .ok_types,        .corner_types,     .corner_distance,
             .four_way,     .plane,      .dx,              .dy,               .corner,
             .negate,       .grid,       .unit,            .spacing,          .inward,
-            .outward,      .at_start,   .at_end,          .exact,
+            .outward,      .at_start,   .at_end,          .exact,            .diode,
+            .diode_credit,
         },
-        .stages = &.{.drc},
+        .stages = &.{ .drc, .antenna },
     },
     .reasons = &.{
         .{ .construct = "squares_grid", .why = "KLayout has no operation that cuts contact " ++
@@ -136,6 +137,8 @@ const Ctx = struct {
     group: u32 = 0,
     /// Numbers the temporaries of checks.
     temp: u32 = 0,
+    /// The `connect` statements of the rule set are written (the first antenna check does it).
+    connected: bool = false,
     /// The id of the check being written, for rows about its layers.
     rule: []const u8 = "",
 
@@ -253,7 +256,7 @@ const Ctx = struct {
             else => {},
         }
         for (ins) |i| try c.need(i, 0);
-        for ([_]Key{ .corner_ok, .ok_types, .corner_types }) |k| {
+        for ([_]Key{ .corner_ok, .ok_types, .corner_types, .diode }) |k| {
             if (c.optLayer(e, k)) |l| try c.need(l, 0);
         }
         try c.tileRows(chk);
@@ -271,6 +274,7 @@ const Ctx = struct {
                 if (g.opt(e, .value).?.int == 45) ".without_angle(45).without_angle(-45)" else "",
             }),
             .max_width => try c.maxWidth(chk),
+            .antenna => try c.antenna(chk),
             .overlap => try c.out(chk, "{f}.overlap({f}, {f}, {s}, {s})", .{
                 c.lv(ins[0]), c.lv(ins[1]), c.len(e, .value), try c.metric(chk), try c.shield(chk),
             }),
@@ -316,7 +320,7 @@ const Ctx = struct {
         const e = chk.expr;
         if (try c.formWhy(e)) |why| return why;
         for (g.inputsOf(e)) |i| if (try c.nodeWhy(i, 0)) |why| return why;
-        for ([_]Key{ .corner_ok, .ok_types, .corner_types }) |k| {
+        for ([_]Key{ .corner_ok, .ok_types, .corner_types, .diode }) |k| {
             const v = g.opt(e, k) orelse continue;
             if (k == .corner_types and std.mem.eql(u8, g.str(v.name), "0")) continue;
             const l = c.layer_expr.get(v.name) orelse return .{
@@ -343,7 +347,7 @@ const Ctx = struct {
         if (minimum and !lt) return .{ .construct = "cmp", .reason = "only `lt` (a value at the " ++
             "limit passes) is measured; KLayout's checks are `<`" };
         switch (op) {
-            .width, .area, .rect_only => {},
+            .width, .area, .rect_only, .antenna => {},
             .space => if (n == 2) return c.space2Why(e),
             .enclose => {},
             .extend => {
@@ -665,6 +669,56 @@ const Ctx = struct {
             try c.out(chk, "{f} - {f}", .{ a, b });
         } else try c.out(chk, "{f}.interacting({f}) - {f}", .{ a, b, b });
         try c.axisRow(chk, .conservative, "");
+    }
+
+    /// `antenna_check` (docs/verification.md 19): the metal of the nets whose metal area over gate
+    /// area is above `value`, with the rule set's connections stated first.
+    fn antenna(c: *Ctx, chk: ir.Check) Error!void {
+        const g = c.g;
+        const e = chk.expr;
+        const ins = g.inputsOf(e);
+        assert(ins.len == 2);
+        try c.connectStatements();
+        const ratio = g.opt(e, .value).?.int;
+        const diode = c.optLayer(e, .diode) orelse {
+            return c.out(chk, "antenna_check({f}, {f}, {d})", .{
+                c.lv(ins[0]), c.lv(ins[1]), ratio,
+            });
+        };
+        const credit = g.opt(e, .diode_credit) orelse {
+            try c.assumed("diode_credit", "0");
+            return c.out(chk, "antenna_check({f}, {f}, {d})", .{
+                c.lv(ins[0]), c.lv(ins[1]), ratio,
+            });
+        };
+        try c.out(chk, "antenna_check({f}, {f}, {d}, [{f}, {d}])", .{
+            c.lv(ins[0]), c.lv(ins[1]), ratio, c.lv(diode), credit.int,
+        });
+    }
+
+    /// `connect` for every hard connection (through its via when it has one), once.
+    fn connectStatements(c: *Ctx) Error!void {
+        assert(c.rules.layers.items.len >= c.layer_expr.count());
+        if (c.connected) return;
+        c.connected = true;
+        for (c.rules.connects.items) |k| {
+            if (k.kind != .hard) continue;
+            const la = c.layer_expr.get(k.a) orelse continue;
+            const lb = c.layer_expr.get(k.b) orelse continue;
+            if (try c.nodeWhy(la, 0) != null or try c.nodeWhy(lb, 0) != null) continue;
+            try c.need(la, 0);
+            try c.need(lb, 0);
+            const via = k.via orelse {
+                try c.w.print("connect({f}, {f})\n", .{ c.lv(la), c.lv(lb) });
+                continue;
+            };
+            const lv_ = c.layer_expr.get(via) orelse continue;
+            if (try c.nodeWhy(lv_, 0) != null) continue;
+            try c.need(lv_, 0);
+            try c.w.print("connect({f}, {f})\nconnect({f}, {f})\n", .{
+                c.lv(la), c.lv(lv_), c.lv(lv_), c.lv(lb),
+            });
+        }
     }
 
     /// `edge4way` (klayout-recipes.md edge4way): the area `value` deep on
