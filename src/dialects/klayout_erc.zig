@@ -24,8 +24,9 @@ const templates = @embedFile("klayout_erc.rb");
 
 /// The ERC checks that have a template.
 pub const ops: []const schema.Op = &.{
-    .label_short, .label_open, .label_off_shape, .floating, .floating_gate, .floating_well,
-    .well_tie,    .bulk,       .soft_connect,    .path_to,  .supply_short,  .overvoltage,
+    .label_short,  .label_open, .label_off_shape, .floating, .floating_gate, .floating_well,
+    .well_tie,     .bulk,       .soft_connect,    .path_to,  .supply_short,  .overvoltage,
+    .tap_distance,
 };
 
 /// The options the templates read.
@@ -137,6 +138,7 @@ fn check(
     for (g.optsOf(chk.expr)) |o| switch (o.key) {
         .ports => ports = o.value.flag,
         .pin_labels => pin_labels = o.value.flag,
+        .value => try w.print("\"value\" => ({f}).to_f, ", .{o.value.len.um}),
         .net_kind, .device => {
             try w.print("\"{t}\" => {f}, ", .{ o.key, lvs.ruby(g.str(o.value.name)) });
         },

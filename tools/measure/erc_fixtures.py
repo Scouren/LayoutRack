@@ -27,6 +27,7 @@ BASE = dict(
     island=None,          # (label or None) an li1 island away from the cell
     off_label=False,      # a label over no shape
     pass_gate=None,       # None, "floating" or "grounded": a second nMOS beside the cell
+    far_diff=None,        # x of an n+ diffusion island (nm); the taps are within 1.7 um of the cell
 )
 
 # fault name -> (changes to BASE, checks that flag it); the twin changes one thing back
@@ -41,6 +42,7 @@ FAULTS = {
     "label_off_shape": (dict(off_label=True), {"label_off_shape"}),
     "supply_short": (dict(rail_labels=("VPWR", "VGND")), {"supply_short", "label_short", "label_open"}),
     "path_to": (dict(pass_gate="floating"), {"path_to"}),
+    "tap_distance": (dict(far_diff=9000), {"tap_distance"}),  # 7.3 um from the p-tap; limit 5 um
 }
 TWINS = {
     "floating_gate": dict(),
@@ -53,6 +55,7 @@ TWINS = {
     "label_off_shape": dict(),
     "supply_short": dict(rail_labels=("VPWR", "VPWR")),
     "path_to": dict(pass_gate="grounded"),
+    "tap_distance": dict(far_diff=3500),                       # 1.8 um from the p-tap
 }
 
 
@@ -94,6 +97,9 @@ def cell(ly, top, kw):
         shape("li1", 3000, 1000, 3300, 1300)
         if kw["island"]:
             label(kw["island"], 3100, 1100)
+    if kw["far_diff"] is not None:
+        x = kw["far_diff"]
+        shape("diff", x, 0, x + 500, 420); shape("nsdm", x - 100, -100, x + 600, 520)
     if kw["off_label"]:
         label("NOSHAPE", 3600, 3600)
     if kw["pass_gate"]:                                             # a lone nMOS: S and D nets

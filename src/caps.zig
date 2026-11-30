@@ -160,13 +160,14 @@ const ops_all = blk: {
 
 /// What the KLayout reader produces (`dialects/klayout_read.zig`).
 const klayout_read: Sets = .{
-    .checks = &.{ .width, .space, .enclose, .off_grid },
+    .checks = &.{ .width, .space, .enclose, .off_grid, .overlap },
     .ops = &.{
         .ref,          .gds,        .gds_any,  .empty,      .@"and",      .@"or",
         .not,          .xor,        .size,     .holes,      .with_area,   .interacting,
         .inside,       .outside,    .covering, .edges,      .edge_filter, .merge,
         .snap,         .rectangles, .squares,  .with_holes, .with_angle,  .inside_part,
         .outside_part, .first,      .second,   .to_region,  .predicate,   .@"opaque",
+        .extended,
     },
     .options = &.{
         .value,          .layer,          .datatype,     .dx,
@@ -175,7 +176,8 @@ const klayout_read: Sets = .{
         .zero_enclosure, .outside,        .scope,        .negate,
         .min_count,      .angle_limit,    .whole_edges,  .rect_filter,
         .min_projection, .max_projection, .cells,        .what,
-        .language,       .grid_x,         .grid_y,
+        .language,       .grid_x,         .grid_y,       .inward,
+        .outward,        .at_start,       .at_end,
     },
     .stages = &.{ .drc, .lvs },
 };

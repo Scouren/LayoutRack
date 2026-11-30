@@ -166,6 +166,16 @@ lr_t_soft_connect = lambda do |cat, o, ls, a, b|
   end
 end
 
+lr_t_tap_distance = lambda do |cat, o, ls, a, b|
+  # Diffusion (b[0]) farther than value from every tap (b[1]) on some axis-aligned step: the part
+  # of the diffusion outside the tap grown by value with square corners (`sized`, mode 2).
+  top = lr_nl.top_circuit
+  d = (o["value"] / lr_dbu).round
+  b[0].data.merged.not(b[1].data.merged.sized(d, 2)).each do |p|
+    lr_item.call(cat, top, p, lr_point.call(p))
+  end
+end
+
 lr_t_path_to = lambda do |cat, o, ls, a, b|
   # Nets joined by a channel (mos S-D, resistor A-B) form a group, supply nets not joining any.
   # A net with a channel terminal must have a group that touches a supply of kind net_kind

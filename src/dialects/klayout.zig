@@ -37,12 +37,13 @@ const Error = write_mod.Error;
 pub const caps: caps_mod.Caps = .{
     .write = .{
         .checks = &.{
-            .width, .space, .enclose, .extend, .edge_rule, .area, .angle, .max_width, .rect_only,
+            .width,   .space, .enclose, .extend, .edge_rule, .area, .angle, .max_width, .rect_only,
+            .overlap,
         },
         .ops = &.{
-            .ref,    .gds,      .gds_any, .extent, .empty,     .@"and",      .@"or",
-            .not,    .xor,      .size,    .holes,  .with_area, .interacting, .grow_min,
-            .bridge, .boundary,
+            .ref,    .gds,      .gds_any, .extent,   .empty,     .@"and",      .@"or",
+            .not,    .xor,      .size,    .holes,    .with_area, .interacting, .grow_min,
+            .bridge, .boundary, .edges,   .extended,
         },
         .options = &.{
             .value,        .metric,     .angled,          .cmp,              .shielded,
@@ -50,7 +51,8 @@ pub const caps: caps_mod.Caps = .{
             .corner_ok,    .absence_ok, .absence_illegal, .directional,      .bend_illegal,
             .horizon,      .wide_width, .ok_types,        .corner_types,     .corner_distance,
             .four_way,     .plane,      .dx,              .dy,               .corner,
-            .negate,       .grid,       .unit,            .spacing,
+            .negate,       .grid,       .unit,            .spacing,          .inward,
+            .outward,      .at_start,   .at_end,          .exact,
         },
         .stages = &.{.drc},
     },
@@ -269,6 +271,9 @@ const Ctx = struct {
                 if (g.opt(e, .value).?.int == 45) ".without_angle(45).without_angle(-45)" else "",
             }),
             .max_width => try c.maxWidth(chk),
+            .overlap => try c.out(chk, "{f}.overlap({f}, {f}, {s}, {s})", .{
+                c.lv(ins[0]), c.lv(ins[1]), c.len(e, .value), try c.metric(chk), try c.shield(chk),
+            }),
             .rect_only => try c.out(chk, "{f}.corners(1.0 .. 180.0)", .{c.lv(ins[0])}),
             else => unreachable, // checkWhy refused it
         }
@@ -363,7 +368,8 @@ const Ctx = struct {
                     .reason = "only width 0 (any material is an error) is measured",
                 };
             },
-            .overlap, .off_grid => return reasonOf(@tagName(op)),
+            .overlap => if (n != 2 or flag(g, e, .exact)) return reasonOf("overlap"),
+            .off_grid => return reasonOf(@tagName(op)),
             else => return .{ .construct = @tagName(op), .reason = "not a check written here" },
         }
         return null;
@@ -407,7 +413,7 @@ const Ctx = struct {
                 for (g.inputsOf(id)) |i| if (try c.nodeWhy(i, depth + 1)) |y| break :blk y;
                 break :blk null;
             },
-            .grow_min, .bridge, .boundary => blk: {
+            .edges, .extended, .grow_min, .bridge, .boundary => blk: {
                 for (g.inputsOf(id)) |i| if (try c.nodeWhy(i, depth + 1)) |y| break :blk y;
                 break :blk null;
             },
@@ -474,6 +480,11 @@ const Ctx = struct {
                 });
             },
             .holes => try w.print("{f}.holes", .{c.lv(ins[0])}),
+            .edges => try w.print("{f}.edges", .{c.lv(ins[0])}),
+            .extended => try w.print("{f}.extended({f}, {f}, {f}, {f})", .{
+                c.lv(ins[0]),             c.lenUnset(id, .at_start), c.lenUnset(id, .at_end),
+                c.lenUnset(id, .outward), c.lenUnset(id, .inward),
+            }),
             .grow_min => try w.print("lr_grow_min({f}, {f}, {f}, {f})", .{
                 c.lv(ins[0]), c.len(id, .value), c.lenUnset(id, .grid), c.len(id, .unit),
             }),

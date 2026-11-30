@@ -55,10 +55,11 @@ CHECKS = (
     check("bulk.n", "bulk", {"net_kind": "ground", "device": NFET}),
     check("soft_connect", "soft_connect", "nwell", "ntap"), check("path_to", "path_to"),
     check("supply_short", "supply_short"), check("overvoltage", "overvoltage"),
+    check("tap_distance", "tap_distance", "diff", "tap", {"value": "5"}),
 )
 
 
-def rules(soft=False):
+def rules(soft=False, latch=True):
     pdk = lr.pdk("sky130A")
     nets = [*pdk.nets(), {"pattern": "VDD33", "kind": "power", "voltage": "3.3"},
             {"pattern": "VDD18", "kind": "power", "voltage": "1.8"}]
@@ -72,7 +73,8 @@ def rules(soft=False):
     mos = dict(params={"W": "gate_width", "L": "gate_length"}, cls="mos4")
     devices = (lr.DeviceRule(NFET, "ngate", {"S": "nsd", "G": "poly", "D": "nsd", "B": "psub"}, **mos),
                lr.DeviceRule(PFET, "pgate", {"S": "psd", "G": "poly", "D": "psd", "B": "nwell"}, **mos))
-    return lr.Rules(1.0, layers(), CHECKS, connects, devices, None, (), (), tuple(nets),
+    checks = CHECKS if latch else tuple(c for c in CHECKS if c.id != "tap_distance")
+    return lr.Rules(1.0, layers(), checks, connects, devices, None, (), (), tuple(nets),
                     tuple(pdk.device_ratings()))
 
 
@@ -157,7 +159,7 @@ class Facts(unittest.TestCase):
 
     def test_later_checks_are_unsupported_rows(self):
         doc = json.loads(lr.write("rules", rules())[0])
-        doc["checks"] = [{"id": "latch", "stage": "erc", "message": "", "expr": ["tap_distance"]}]
+        doc["checks"] = [{"id": "latch", "stage": "erc", "message": "", "expr": ["domain_crossing"]}]
         _, report = lr.read("rules", json.dumps(doc))
         self.assertEqual([(e.code, "7b" in e.message) for e in report], [("unsupported", True)])
 
@@ -236,7 +238,8 @@ class StandardCells(unittest.TestCase):
         rows = [r.split() for r in (root / "names").read_text().splitlines()]
         cells = rows[::10][:40]
         self.assertEqual(len(cells), 40)
-        text, report = lr.write("klayout", rules(), stages=("erc",))
+        # no tap_distance: the library keeps its taps in separate cells (see CAUSES)
+        text, report = lr.write("klayout", rules(latch=False), stages=("erc",))
         deck = root / "erc.lvs"
         deck.write_text(text)
         found = {}

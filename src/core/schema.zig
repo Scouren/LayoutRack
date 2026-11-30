@@ -142,6 +142,10 @@ pub const Op = enum(u8) {
     bridge,
     /// The abutment box of each cell: the bounding box of the input's shapes in that cell.
     boundary,
+    /// The area along each edge of the input (edges, with an inside, an outside): `inward`
+    /// into the polygon the edge came from, `outward` away from it, and `at_start`, `at_end`
+    /// past the edge's ends (KLayout `extended`, SVRF `EXPAND EDGE`).
+    extended,
     /// ERC (PLAN 4.4), stage `erc`; the checks work on the extracted nets and devices.
     /// Two labels of different names on one net.
     label_short,
@@ -162,6 +166,9 @@ pub const Op = enum(u8) {
     /// Two different hard nets joined only through the soft layer (first input, a well or
     /// substrate) at shapes of the second input (the tap or contact layer that touches it).
     soft_connect,
+    /// Latch-up: every diffusion (first input) is within `value` of a tap (second input),
+    /// measured as the square grow of `size` is (a corner is `value` away on both axes).
+    tap_distance,
     /// Every net reaches a net of `net_kind` through device channels.
     path_to,
     /// A net that is in two supply classes at once (power with ground, or two power voltages).
@@ -194,13 +201,14 @@ pub fn info(op: Op) OpInfo {
         .not, .xor => .{ .inputs_min = 2, .inputs_max = 2 },
         .size, .holes, .squares_grid => .{ .inputs_min = 1, .inputs_max = 1 },
         .with_area => .{ .inputs_min = 1, .inputs_max = 1, .value = .area },
-        .width, .overlap, .off_grid, .max_width, .rect_only => check(1, 1, .length),
+        .width, .off_grid, .max_width, .rect_only => check(1, 1, .length),
+        .overlap => check(1, 2, .length),
         .space => check(1, 2, .length),
         .enclose, .extend, .edge_rule => check(2, 2, .length),
         .area => check(1, 1, .area),
         .angle => check(1, 1, .int),
         .gds_any => .{ .inputs_min = 0, .inputs_max = 0, .positional = &.{.layer} },
-        .grow_min, .bridge, .boundary => .{ .inputs_min = 1, .inputs_max = 1 },
+        .grow_min, .bridge, .boundary, .extended => .{ .inputs_min = 1, .inputs_max = 1 },
         .interacting, .inside, .outside, .covering, .coincident => .{
             .inputs_min = 2,
             .inputs_max = 2,
@@ -217,7 +225,7 @@ pub fn info(op: Op) OpInfo {
         .label_short, .label_open, .label_off_shape, .floating_gate => erc(0),
         .bulk, .path_to, .supply_short, .overvoltage => erc(0),
         .floating => erc(1),
-        .floating_well, .well_tie, .soft_connect => erc(2),
+        .floating_well, .well_tie, .soft_connect, .tap_distance => erc(2),
     };
     assert(i.inputs_max >= i.inputs_min);
     return i;
@@ -331,6 +339,12 @@ pub const Key = enum(u8) {
     /// Selectors: how many polygons of the second input a polygon of the first must meet,
     /// `min..max` inclusive (`2..2` exactly two) or `min..` with no upper bound.
     count,
+    /// `extended`: how far the area goes into the polygon the edge came from, away from it, and
+    /// past the edge's start and end.
+    inward,
+    outward,
+    at_start,
+    at_end,
     /// `grow_min`, `bridge`: the grid the result's box sides are moved out to; unset: none.
     grid,
     /// `grow_min`, `bridge`: the unit of the integer arithmetic (Magic's layout grid).
@@ -480,7 +494,7 @@ pub fn keyType(op: Op, key: Key) ValueType {
         .rect_filter, .cells, .language => .name,
         .min_projection, .max_projection => .length,
         .wide_width_max, .eol_width, .eol_within => .length,
-        .grid, .unit => .length,
+        .grid, .unit, .inward, .outward, .at_start, .at_end => .length,
         .same_net, .ports, .pin_labels => .flag,
         .net_kind, .device => .name,
         .count, .file => .name,
@@ -502,6 +516,7 @@ pub fn required(op: Op) []const Key {
         .grow_min => &.{ .value, .unit },
         .bridge => &.{ .value, .spacing, .unit },
         .width, .space, .enclose, .extend, .area, .angle, .max_width, .edge_rule => &.{.value},
+        .tap_distance => &.{.value},
         .named_value, .open, .close, .snap, .to_region, .with_area => &.{.value},
         .with_holes, .with_angle, .edge_filter => &.{ .value, .cmp },
         else => &.{},
@@ -567,7 +582,7 @@ pub fn words(key: Key) []const []const u8 {
 
 /// ERC checks of PLAN 4.4 that a later phase (7b) reads and writes: a reader that meets one
 /// makes an `unsupported` row naming that phase.
-pub const erc_later = [_][]const u8{ "tap_distance", "domain_crossing", "esd_path", "antenna" };
+pub const erc_later = [_][]const u8{ "domain_crossing", "esd_path", "antenna" };
 
 /// What a net class says of a net (`ir.NetClass`).
 pub const NetKind = enum { power, ground, signal };
@@ -637,6 +652,7 @@ fn optional(comptime op: Op) []const Key {
         .squares_grid => &.{ .grid_x, .grid_y, .centered },
         .merge => &.{.min_count},
         .grow_min, .bridge => &.{.grid},
+        .extended => &.{ .inward, .outward, .at_start, .at_end },
         .interacting, .inside, .outside, .covering => &.{ .negate, .count },
         .rectangles, .squares => &.{.negate},
         .width => &measure_keys,

@@ -901,6 +901,24 @@ const Lower = struct {
         return l.made(i, .@"opaque", ins.items, opts.items, .region);
     }
 
+    /// `edges.extended_in(d)`, `extended_out(d)`: the area `d` deep along each edge, into or
+    /// away from the polygon the edge came from, as long as the edge.
+    fn extendEdges(
+        l: *Lower,
+        i: usize,
+        name: []const u8,
+        side: Side,
+        n: Node,
+        args: []const exec.Arg,
+    ) Allocator.Error!Val {
+        assert(i < l.t.rows.len);
+        if (n.kind != .edges or args.len != 1) return l.unsupported(i, "'{s}' takes one " ++
+            "distance, on edges", .{name});
+        const d = (try l.argLength(i, args[0], name)) orelse return .bad;
+        const key: Key = if (side == .in) .inward else .outward;
+        return l.made(i, .extended, &.{n.id}, &.{.{ .key = key, .value = .{ .len = d } }}, .region);
+    }
+
     fn layerMethod(
         l: *Lower,
         i: usize,
@@ -912,6 +930,7 @@ const Lower = struct {
         assert(i < l.t.rows.len);
         return switch (m) {
             .local_geometry => l.localGeometry(i, n, name, args),
+            .extend_edges => |side| l.extendEdges(i, name, side, n, args),
             .boolean => |op| l.boolean(i, name, op, n, args),
             .size => l.size(i, n, args),
             .selector => |s| l.selector(i, name, s, n, args),
@@ -2186,6 +2205,8 @@ const Method = union(enum) {
     netlist: u8,
     geometry: Op,
     local_geometry,
+    /// `extended_in`, `extended_out`: the area along an edge layer's edges.
+    extend_edges: Side,
     new_layer,
     data,
     boolean: Op,
@@ -2215,6 +2236,9 @@ const Method = union(enum) {
     /// `with_bbox_*` and `without_bbox_*`, over a bounding-box measure.
     bbox: BBox,
 };
+
+/// Which side of an edge `extended_in` / `extended_out` grow to.
+const Side = enum { in, out };
 
 const BBox = struct { measure: []const u8, negate: bool = false };
 
@@ -2330,13 +2354,13 @@ const methods = std.StaticStringMap(Method).initComptime(.{
     .{ "nets", Method{ .no_form = "the nets of a layer (connectivity)" } },
     .{ "in", Method{ .no_form = "the shapes also found exactly in another layer" } },
     .{ "not_in", Method{ .no_form = "the shapes not found exactly in another layer" } },
-    .{ "overlap", Method{ .no_form = "KLayout's overlap check" } },
+    .{ "overlap", Method{ .check = CheckSpec{ .op = .overlap, .two = true } } },
     .{ "corners", Method{ .no_form = "the corners of polygons" } },
     .{ "centers", Method{ .no_form = "partial edges" } },
     .{ "start_segments", Method{ .no_form = "partial edges" } },
     .{ "end_segments", Method{ .no_form = "partial edges" } },
-    .{ "extended_in", Method{ .no_form = "an area along edges" } },
-    .{ "extended_out", Method{ .no_form = "an area along edges" } },
+    .{ "extended_in", Method{ .extend_edges = .in } },
+    .{ "extended_out", Method{ .extend_edges = .out } },
     .{ "with_bbox_width", Method{ .bbox = .{ .measure = "bbox_width" } } },
     .{ "without_bbox_width", Method{ .bbox = .{ .measure = "bbox_width", .negate = true } } },
     .{ "with_bbox_height", Method{ .bbox = .{ .measure = "bbox_height" } } },
@@ -2916,4 +2940,34 @@ test "LVS labels, soft globals, terminal overrides, tolerance units and preparat
     try std.testing.expectEqual(@as(u8, 1), cmp[1].circuit);
     try std.testing.expectEqual(@as(u8, 2), cmp[2].circuit);
     try std.testing.expectEqual(schema.CompareKind.require_pins, cmp[3].kind);
+}
+
+test "overlap is a two-layer check and extended_in/out an area along edges" {
+    var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+    const deck =
+        \\m1 = polygons(68, 20)
+        \\m2 = polygons(69, 20)
+        \\m1.overlap(m2, 0.1, euclidian).output("ov", "")
+        \\m1.edges.extended_in(0.05).output("ei", "")
+        \\m1.edges.extended_out(0.07).output("eo", "")
+        \\
+    ;
+    var report: ir.Report = .init(arena);
+    const rules = try read(arena, std.testing.io, deck, "inline.rb", .{}, &report);
+    const g = &rules.graph;
+    try std.testing.expectEqual(@as(usize, 3), rules.checks.items.len);
+    const ov = rules.checks.items[0].expr;
+    try std.testing.expectEqual(Op.overlap, g.opOf(ov));
+    try std.testing.expectEqual(@as(usize, 2), g.inputsOf(ov).len);
+    const tenth = decimal.Decimal.parse("0.1").?;
+    try std.testing.expect(g.opt(ov, .value).?.len.um.eql(tenth));
+    const ei = rules.checks.items[1].expr;
+    try std.testing.expectEqual(Op.extended, g.opOf(ei));
+    try std.testing.expect(g.opt(ei, .inward).?.len.um.eql(decimal.Decimal.parse("0.05").?));
+    try std.testing.expect(g.opt(ei, .outward) == null);
+    const eo = rules.checks.items[2].expr;
+    try std.testing.expect(g.opt(eo, .outward).?.len.um.eql(decimal.Decimal.parse("0.07").?));
+    for (report.entries.items) |e| try std.testing.expect(e.code != .unsupported);
 }

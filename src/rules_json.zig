@@ -909,7 +909,7 @@ test "ERC checks and net facts round-trip; later checks are unsupported rows" {
         "\"expr\":[\"floating_well\",\"nwell\",\"tap\"]}," ++
         "{\"id\":\"erc.tie\",\"stage\":\"erc\"," ++
         "\"expr\":[\"bulk\",{\"net_kind\":\"power\",\"device\":\"pfet\"}]}," ++
-        "{\"id\":\"erc.latch\",\"stage\":\"erc\",\"expr\":[\"tap_distance\"]}]," ++
+        "{\"id\":\"erc.latch\",\"stage\":\"erc\",\"expr\":[\"domain_crossing\"]}]," ++
         "\"net_classes\":[{\"pattern\":\"VPWR\",\"kind\":\"power\",\"voltage\":\"1.8\"}," ++
         "{\"pattern\":\"A*\",\"kind\":\"signal\",\"voltage\":null}]," ++
         "\"device_ratings\":[{\"spice_name\":\"nfet\",\"v_gate_max\":\"1.8\",\"v_ds_max\":null}]}";

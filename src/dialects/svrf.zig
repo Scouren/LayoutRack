@@ -1727,20 +1727,24 @@ pub const caps: caps_mod.Caps = .{
     },
     .write = .{
         .checks = &.{
-            .width,     .space, .enclose, .area, .off_grid, .angle, .rect_only, .max_width,
-            .edge_rule,
+            .width,     .space,        .enclose, .area, .off_grid, .angle, .rect_only, .max_width,
+            .edge_rule, .tap_distance,
         },
         .ops = &.{
-            .ref,     .gds,      .gds_any, .extent,     .empty,       .@"and",      .@"or",
-            .not,     .xor,      .size,    .open,       .close,       .interacting, .inside,
-            .outside, .covering, .edges,   .coincident, .edge_filter, .with_area,   .holes,
+            .ref,      .gds,      .gds_any, .extent,     .empty,       .@"and",      .@"or",
+            .not,      .xor,      .size,    .open,       .close,       .interacting, .inside,
+            .outside,  .covering, .edges,   .coincident, .edge_filter, .with_area,   .holes,
+            .extended,
         },
         .options = &.{
-            .value,        .cmp,              .metric,     .angled,          .shielded,
-            .corner_touch, .acute,            .scope,      .zero_enclosure,  .outside,
-            .touching_ok,  .touching_illegal, .absence_ok, .absence_illegal, .directional,
-            .negate,       .dx,               .dy,         .corner,          .bend_illegal,
-            .horizon,      .four_way,         .ok_types,   .corner_types,    .corner_distance,
+            .inward,          .outward,         .at_start,    .at_end,
+            .value,           .cmp,             .metric,      .angled,
+            .shielded,        .corner_touch,    .acute,       .scope,
+            .zero_enclosure,  .outside,         .touching_ok, .touching_illegal,
+            .absence_ok,      .absence_illegal, .directional, .negate,
+            .dx,              .dy,              .corner,      .bend_illegal,
+            .horizon,         .four_way,        .ok_types,    .corner_types,
+            .corner_distance,
         },
         .stages = &.{ .drc, .lvs },
     },
@@ -2111,9 +2115,25 @@ pub const W = struct {
                 try w.writeAll("HOLES ");
                 try c.expr(ins[0], depth + 1, .operand);
             },
+            .extended => try c.extendedExpr(id, depth),
             else => unreachable, // nodeWhy refused it
         }
         if (pos == .operand) try w.writeByte(')');
+    }
+
+    /// `EXPAND EDGE edges INSIDE BY d OUTSIDE BY d EXTEND BY d`: the area along edges.
+    fn extendedExpr(c: *W, id: NodeId, depth: u32) write_mod.Error!void {
+        assert(c.g.opOf(id) == .extended);
+        try c.w.writeAll("EXPAND EDGE ");
+        try c.expr(c.g.inputsOf(id)[0], depth + 1, .operand);
+        const sides = [_]struct { Key, []const u8 }{
+            .{ .inward, " INSIDE BY " },
+            .{ .outward, " OUTSIDE BY " },
+            .{ .at_start, " EXTEND BY " },
+        };
+        for (sides) |s| if (c.g.opt(id, s[0])) |v| {
+            if (!v.len.um.isZero()) try c.w.print("{s}{f}", .{ s[1], v.len.um });
+        };
     }
 
     /// Why `id`'s layer cannot be written, or null. Made once per node.
@@ -2158,6 +2178,14 @@ pub const W = struct {
             .@"and", .@"or", .not, .xor => try c.inputsWhy(id, depth),
             .interacting, .inside, .outside, .covering => try c.inputsWhy(id, depth),
             .coincident, .edges, .holes => try c.inputsWhy(id, depth),
+            .extended => blk: {
+                const a = g.opt(id, .at_start);
+                const b = g.opt(id, .at_end);
+                const both = a != null and b != null;
+                const same = if (both) a.?.len.um.eql(b.?.len.um) else a == null and b == null;
+                if (!same) break :blk no("extended", "SVRF extends both ends of an edge alike");
+                break :blk try c.inputsWhy(id, depth);
+            },
             .unsupported => .{
                 .construct = g.str(g.opt(id, .what).?.name),
                 .reason = "a layer it needs uses a source step with no canonical form",
@@ -2391,6 +2419,7 @@ pub const W = struct {
         assert(schema.info(op).check);
         switch (op) {
             .width, .area, .rect_only, .enclose => {},
+            .tap_distance => if (g.inputsOf(e).len != 2) return missing("tap layer"),
             .edge_rule => {
                 if (!flagOf(g, e, .four_way)) return no("edge_rule", "only the four-way form " ++
                     "(edge4way) is measured; Magic's two-way `edge` rules are not");
@@ -2492,6 +2521,10 @@ pub const W = struct {
             },
             .rect_only => try w.print("NOT RECTANGLE {f} ORTHOGONAL ONLY\n", .{a}),
             .edge_rule => try c.edgeRule(chk),
+            // Latch-up: the diffusion outside every tap grown by the distance (square corners).
+            .tap_distance => try w.print("{f} NOT (SIZE {f} BY {f})\n", .{
+                a, Op{ .c = c, .id = g.inputsOf(e)[1] }, g.opt(e, .value).?.len.um,
+            }),
             .max_width => try w.print("COPY {f}\n", .{a}),
             else => unreachable, // checkWhy refused it
         }

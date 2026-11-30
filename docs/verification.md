@@ -1019,6 +1019,16 @@ stub prelude records generically (`forget`, `count`, `with_bbox_*`, `with_angle(
 | gf180mcuD `gf180mcu.lvs` | 102 connects, 92 devices, 15 compare | 0 | 0 |
 | sky130A `sky130A_mr.drc` | 224 checks (beol, feol, offgrid, seal, floating_met) | 0 | 0 |
 
+`overlap(other, d)` (a two-layer check, as `overlap` of the canonical rules already was for Magic) and
+`extended_in(d)`, `extended_out(d)` (the new canonical `extended`, with `inward`, `outward`, `at_start`, `at_end`;
+written for KLayout as `extended` and for SVRF as `EXPAND EDGE ... INSIDE BY ... OUTSIDE BY ... EXTEND BY`) are
+read now; each has a unit test in `klayout_read.zig`. What the next list calls `extended_in` and `overlap`
+is that count before this change. The calls that stay unsupported, and why:
+`nets` needs a connectivity extraction, not a geometry rule; `in` and `not_in` select by polygon identity between
+layers, which no other dialect says; `corners` and `centers`/`start_segments`/`end_segments` build shapes from
+parts of edges and need a canonical edge-part op that nothing writes yet; `with_length(.., both)` filters edge
+pairs by both edges; `sized(.., diamond_limit)` is a L1 grow with no canonical corner word.
+
 Every remaining error row is `unsupported` (none `unknown_construct`). Its cause is a construct with no
 canonical form, or a rule that needs one:
 `interacting`/`covering` with a count range (IHP DRC 5, IHP LVS 14, gf180 28); `with_length(.., both)` on
@@ -1088,9 +1098,18 @@ Net facts (manifest keys `nets` and `device_ratings`, read with `Pdk.nets(librar
 | gf180mcuD | `gf180mcu_fd_sc_mcu7t5v0` (`tt_025C_5v00.lib`): VDD, VNW power 5; VSS, VPW ground 0 | `nfet`/`pfet` `03v3`, `05v0`, `06v0` (gate = drain = tag), `10v0_asym` drain 10 |
 | ihp-sg13g2 | `sg13g2_stdcell.lef`: VDD power, VSS ground, voltage not stated (null) | `sg13_lv_*` drain 1.5 (`moslv_parm.lib`, "Maximum drain-source voltage"), `sg13_hv_*` 3.3 (`moshv_parm.lib`); gate not stated |
 
-`tap_distance`, `domain_crossing`, `esd_path` and `antenna` are not written here: a reader that meets one
-makes an `unsupported` row naming phase 7b (`schema.erc_later`). The Calibre run of these fixtures is
-not done (no Calibre here).
+`tap_distance(diff, tap, value)` (phase 7b) is the one geometric check: the part of the diffusion that is not
+inside the taps grown by `value` with square corners (`sized(d, 2)`), a marker per polygon with a point anchor.
+Its fixture (`tap_distance`: an n+ island 7.3 µm from the p-tap, limit 5 µm) is flagged by it alone and its
+twin (1.8 µm) by nothing; the other fixtures and the 40 standard cells (which keep their taps in separate
+cells, so the check is left out of that run) are unchanged. Written for SVRF as `diff NOT (SIZE tap BY d)`;
+run on Calibre over the same two fixtures it marks the island (9000, 0 to 9500, 420 nm: the diffusion
+itself) once and the twin not at all, as KLayout does.
+
+`domain_crossing`, `esd_path` and `antenna` are not written here: a reader that meets one makes an
+`unsupported` row naming phase 7b (`schema.erc_later`). They need facts no manifest holds yet (the level
+shifter and clamp cells of a PDK, the pad nets) or the antenna and density machinery (issue #2). Calibre
+PERC and SVRF ERC statements are not read: no ERC has run on Calibre here beyond the `tap_distance` form.
 
 Reproduce: `nix develop .#check -c python3 -m unittest test_erc -v` from `python/` (11 tests, about 70 s);
 the fixtures alone: `klayout -b -r tools/measure/erc_fixtures.py -rd out=DIR`.
