@@ -110,6 +110,21 @@ diff.agree, diff.only_a, diff.only_b
 `job` only plans (an argument list, a working directory, the files it reads and
 writes); it never runs anything.
 
+Beyond DRC, LVS and ERC the plans are `("klayout"|"magic", "antenna"|"density")`, `("magic", "pex")` and
+`("klayout", "view")`:
+
+```python
+pex = lr.job("magic", "pex", pdk.rules_source[1], layout="cell.gds", top="cell", workdir="out/p")  # extra={"conly": True}: ground only
+lr.run(pex)
+from layoutrack import extract, marks, refnet
+extract.caps(open(lr.results(pex).netlist).read())   # {"coupling": n, "ground": n, "coupling_f": F, "ground_f": F}
+marks.mark_nets("cell.gds", "cell", ["out"], "probe.lyrdb")   # a box on each label of a net
+view = lr.job("klayout", "view", "", layout="cell.gds", top="cell", workdir="out/v",
+              extra={"lyp": "k.lyp", "markers": "probe.lyrdb"})    # `klayout -e`; nothing to read back
+lr.write_result(lr.results(a), "out/result.json")     # {"clean", "markers", "mismatches", "opens", "stamp"}
+refnet.calibre(open("lib.spice").read())              # a reference netlist Calibre reads, through SpiceRack
+```
+
 ### Writing a deck in Python
 
 ```python

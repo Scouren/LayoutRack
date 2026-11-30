@@ -13,7 +13,7 @@ from pathlib import Path
 import struct
 from xml.sax.saxutils import escape
 
-__all__ = ["Label", "gds_labels", "write_lyrdb", "mark_nets"]
+__all__ = ["Label", "gds_labels", "write_lyrdb", "mark_nets", "results_lyrdb"]
 
 HALF_NM = 250  # a marked label is a 0.5 um box centred on it
 
@@ -94,3 +94,9 @@ def mark_nets(gds: str | os.PathLike, top: str, nets: list[str], path: str | os.
              for t, _, x, y in gds_labels(gds, top) if t.lower() in want]
     boxes.sort(key=lambda b: list(want.values()).index(b[0][4:]))
     return write_lyrdb(path, top, boxes)
+
+
+def results_lyrdb(results, top: str, path: str | os.PathLike) -> int:
+    """Writes the markers of a `layoutrack.runs.Results` as a marker database, one category per rule.
+    LVS mismatches have no geometry and are not written. Returns the boxes written."""
+    return write_lyrdb(path, top, [(m.rule, tuple(m.box)) for m in results.markers])

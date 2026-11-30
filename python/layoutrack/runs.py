@@ -23,7 +23,8 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, NamedTuple
 
-__all__ = ["Job", "job", "run", "remote_run", "remote_plan", "Marker", "Results", "results", "Diff", "compare"]
+__all__ = ["Job", "job", "run", "remote_run", "remote_plan", "Marker", "Results", "results", "Diff", "compare",
+           "result_json", "write_result"]
 
 SUPPORTED = (("klayout", "drc"), ("klayout", "lvs"), ("klayout", "erc"), ("klayout", "antenna"),
              ("klayout", "density"), ("klayout", "view"), ("magic", "drc"), ("magic", "lvs"), ("magic", "pex"),
@@ -831,3 +832,23 @@ def compare(a: Results, b: Results, *, by: str = "rule+region", tolerance_nm: in
         raise ValueError(f"by={by!r}: use 'rule+region' or 'rule'")
     agree = not only_a and not only_b and None not in (a.clean, b.clean) and a.clean == b.clean
     return Diff(agree, only_a, only_b)
+
+
+OPEN = re.compile(r"(?i)\b(open|disconnected)\b")
+
+
+def result_json(r: Results, *, stamp: str | None = None) -> dict:
+    """`r` as the small JSON document a viewer or a plugin reads: {"clean": true|false|null, "markers":
+    [{"rule", "box_nm": [x0, y0, x1, y1]}], "mismatches": [str], "opens": [str], "stamp": str}. `opens` are
+    the mismatch lines that name an open or a disconnected node; `stamp` is UTC ISO time unless given."""
+    import datetime
+    return {"clean": r.clean,
+            "markers": [{"rule": m.rule, "box_nm": list(m.box)} for m in r.markers],
+            "mismatches": list(r.mismatches),
+            "opens": [m for m in r.mismatches if OPEN.search(m)],
+            "stamp": stamp if stamp is not None else datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}
+
+
+def write_result(r: Results, path: str | os.PathLike, *, stamp: str | None = None) -> None:
+    """Writes `result_json(r)` to `path`."""
+    Path(path).write_text(json.dumps(result_json(r, stamp=stamp), indent=1) + "\n")

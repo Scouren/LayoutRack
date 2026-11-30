@@ -106,6 +106,27 @@ class Plans(unittest.TestCase):
         self.assertIn("extract.caps", r.log)
 
 
+class ResultFiles(unittest.TestCase):
+    R = runs.Results("klayout", "drc", False, (runs.Marker("m1.1", "", (0, 10, 130, 20), "w"),),
+                     ("Cell x disconnected node: A", "Final result: failed"), None, "")
+
+    def test_result_json(self):
+        doc = runs.result_json(self.R, stamp="t")
+        self.assertEqual(doc, {"clean": False, "markers": [{"rule": "m1.1", "box_nm": [0, 10, 130, 20]}],
+                               "mismatches": list(self.R.mismatches), "opens": ["Cell x disconnected node: A"],
+                               "stamp": "t"})
+        self.assertRegex(runs.result_json(self.R)["stamp"], r"^\d{4}-\d\d-\d\dT")
+        d = tempfile.mkdtemp(prefix="lr-res-")
+        runs.write_result(self.R._replace(clean=None), os.path.join(d, "result.json"), stamp="t")
+        import json
+        self.assertIsNone(json.loads(Path(d, "result.json").read_text())["clean"])
+
+    def test_results_lyrdb(self):
+        path = os.path.join(tempfile.mkdtemp(prefix="lr-res-"), "r.lyrdb")
+        self.assertEqual(marks.results_lyrdb(self.R, "t", path), 1)
+        self.assertEqual([v.text for v in ET.parse(path).getroot().iter("value")], ["box: (0,0.01;0.13,0.02)"])
+
+
 class Caps(unittest.TestCase):
     NET = """* header
 C0 a b 2f

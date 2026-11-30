@@ -400,7 +400,7 @@ def _doc(rules: Rules) -> dict:
 # ---------------------------------------------------------------- running
 # Plan, run, parse: three calls, so the caller decides how and where tools run
 # (local, queue, container). LayoutRack never runs a tool behind your back.
-from .runs import Diff, Job, Marker, Results, compare, job, remote_run, results, run  # noqa: E402
+from .runs import Diff, Job, Marker, Results, compare, job, remote_run, result_json, results, run, write_result  # noqa: E402
 from .pdk import Answer, RoleConnect, CutArray, DeviceLimits, Pdk, PdkLayer, ROLES, pdk  # noqa: E402
 
 
