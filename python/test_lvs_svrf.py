@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import layoutrack as lr
-from layoutrack import runs
+from layoutrack import refnet, runs
 from test_runs import HD, INV, MAGIC_TECH, TECH
 
 HERE = Path(__file__).resolve().parent
@@ -165,16 +165,16 @@ SETUP = Path(TECH, "netgen", "sky130A_setup.tcl")
 GDS, SPICE = Path(HD, "gds", "sky130_fd_sc_hd.gds"), Path(HD, "spice", "sky130_fd_sc_hd.spice")
 
 
-def calibre_source(text: str) -> str:
-    """The library's SPICE as Calibre reads it: a PDK device is a call of a subcircuit the
-    library does not define, so each becomes an M element; lengths are written in micrometres
-    scaled by `.option scale=1e-6` (w=650000u), so they are divided by a million."""
-    text = re.sub(r"(?m)^X(\S+)((?:\s+\S+){4})\s+(sky130_fd_pr__\w*fet\w*)\b", r"M\1\2 \3", text)
-    return re.sub(r"(?<=\s)([wl])=([0-9.]+(?:e[+-]?[0-9]+)?)u\b", lambda m: f"{m[1]}={float(m[2]) / 1e6:g}u", text)
+def have_spicerack() -> bool:
+    try:
+        refnet.spicerack()
+        return True
+    except FileNotFoundError:
+        return False
 
 
-@unittest.skipUnless(CALIBRE and all(Path(p).is_file() for p in (MAGIC_TECH, SETUP, GDS, SPICE)),
-                     "needs LAYOUTRACK_CALIBRE_HOST, LAYOUTRACK_CALIBRE_SETUP, klayout and sky130A")
+@unittest.skipUnless(CALIBRE and have_spicerack() and all(Path(p).is_file() for p in (MAGIC_TECH, SETUP, GDS, SPICE)),
+                     "needs LAYOUTRACK_CALIBRE_HOST, LAYOUTRACK_CALIBRE_SETUP, klayout, sky130A and a SpiceRack checkout")
 class Sky130OnCalibre(unittest.TestCase):
     """Magic's connects and devices with Netgen's compare settings, as an SVRF LVS deck, on a cell."""
 
@@ -190,7 +190,7 @@ class Sky130OnCalibre(unittest.TestCase):
             tmp = Path(d)
             deck, source, mutant = tmp / "sky130.rul", tmp / "source.sp", tmp / "mutant.gds"
             deck.write_text(text)
-            source.write_text(calibre_source(SPICE.read_text()))
+            source.write_text(refnet.calibre(SPICE.read_text()))
             script = tmp / "mutate.py"
             script.write_text("import pya\nly = pya.Layout(); ly.read(src); c = ly.cell(top)\n"
                               "poly = pya.Region(c.begin_shapes_rec(ly.layer(66, 20)))\n"
@@ -205,6 +205,29 @@ class Sky130OnCalibre(unittest.TestCase):
         self.assertTrue(good.clean, (good.mismatches, good.log[-600:]))   # as native Netgen
         self.assertIs(bad.clean, False, bad.log[-600:])                     # as native Netgen
         self.assertTrue(bad.mismatches)
+
+
+@unittest.skipUnless(have_spicerack(), "needs a SpiceRack checkout ($SPICERACK or a sibling directory)")
+class ReferenceNetlist(unittest.TestCase):
+    LIB = """* lib
+.subckt inv A Y VGND VPWR
+X0 VGND A Y VGND sky130_fd_pr__nfet_01v8 w=650000u l=150000u
+X1 VPWR A Y VPWR sky130_fd_pr__pfet_01v8_hvt w=1e+06u l=150000u
+.ends inv
+.subckt top A Y VGND VPWR
+X0 A Y VGND VPWR inv
+.ends top
+"""
+
+    def test_fets_become_m_devices_in_metres_and_cell_calls_stay(self):
+        out = refnet.calibre(self.LIB)
+        lines = [ln.split() for ln in out.splitlines()]
+        m = {ln[0]: ln for ln in lines if ln and ln[0].startswith("M")}
+        self.assertEqual(sorted(m), ["M0", "M1"])
+        self.assertEqual(m["M0"][1:6], ["VGND", "A", "Y", "VGND", "sky130_fd_pr__nfet_01v8"])
+        self.assertIn("w=0.65u", m["M0"])  # 6.5e-07 m: SpiceRack writes metres as micro
+        self.assertIn("l=0.15u", m["M0"])
+        self.assertIn(["X0", "A", "Y", "VGND", "VPWR", "inv"], lines)  # a subcircuit the file defines
 
 
 if __name__ == "__main__":

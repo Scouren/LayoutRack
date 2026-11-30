@@ -942,7 +942,11 @@ give (`PMOS_VTL`, `NMOS_VTL`). `mutant=1` leaves the NMOS drain contact out.
 The deck is `lr.read_file("magic", sky130A.tech, layer_names=...)` (connects and devices)
 with the compare settings of `lr.read_file("netgen", sky130A_setup.tcl)`, written with
 `stages=("lvs",)`, run on `sky130_fd_sc_hd__inv_1` of the library GDS against the
-library's SPICE with the two changes above.
+library's SPICE with the two changes above, made by `layoutrack.refnet.calibre`
+(SpiceRack reads the library in its ngspice dialect, turns each call of an undefined PDK
+subcircuit into an `M` device and multiplies `w` and `l` out to metres, and writes the
+netlist). The verdicts below are the same as with the two regular expressions that did this
+before.
 
 | Layout | Calibre | native Netgen (Magic extraction) |
 |---|---|---|
