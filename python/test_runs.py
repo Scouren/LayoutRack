@@ -16,6 +16,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import layoutrack as lr  # noqa: E402
 from layoutrack import runs  # noqa: E402
 
 PDK = os.path.join(os.path.expanduser(os.environ.get("PDK_ROOT", "~/.volare")), "sky130A")
@@ -364,6 +365,179 @@ class Lvs(unittest.TestCase):
         self.assertIs(r.clean, False, r.log[-2000:])
         self.assertTrue(r.mismatches)
         print("\n  mismatches:", *r.mismatches, sep="\n    ", file=sys.stderr)
+
+def _real(x):  # GDS excess-64 real
+    e = 0
+    while x >= 1:
+        x, e = x / 16, e + 1
+    while x < 1 / 16:
+        x, e = x * 16, e - 1
+    return bytes([64 + e]) + int(x * 2 ** 56).to_bytes(7, "big")
+
+
+def write_gds(path, cells):
+    """cells: [(name, srefs [(cell, x, y)], boxes [(layer, datatype, x0, y0, x1, y1)])], 1 nm units.
+    A referenced name with no entry stays undefined, which KLayout will not write."""
+    rec = lambda t, d, p=b"": (4 + len(p)).to_bytes(2, "big") + bytes([t, d]) + p  # noqa: E731
+    nm = lambda n: n.encode() + b"\0" * (len(n) % 2)  # noqa: E731
+    i4 = lambda *v: b"".join(x.to_bytes(4, "big", signed=True) for x in v)  # noqa: E731
+    out = rec(0, 2, b"\0\7") + rec(1, 2, bytes(24)) + rec(2, 6, nm("lib")) + rec(3, 5, _real(1e-3) + _real(1e-9))
+    for name, srefs, boxes in cells:
+        out += rec(5, 2, bytes(24)) + rec(6, 6, nm(name))
+        for l, d, x0, y0, x1, y1 in boxes:
+            out += (rec(8, 0) + rec(0x0d, 2, l.to_bytes(2, "big")) + rec(0x0e, 2, d.to_bytes(2, "big"))
+                    + rec(0x10, 3, i4(x0, y0, x1, y0, x1, y1, x0, y1, x0, y0)) + rec(0x11, 0))
+        for n, x, y in srefs:
+            out += rec(0x0a, 0) + rec(0x12, 6, nm(n)) + rec(0x10, 3, i4(x, y)) + rec(0x11, 0)
+        out += rec(7, 0)
+    Path(path).write_bytes(out + rec(4, 0))
+    return path
+
+
+SKY = lr.pdk("sky130A", os.path.dirname(PDK)) if HAVE_PDK else None
+
+
+@unittest.skipUnless(TOOLS["magic"], NEEDS.format("magic"))
+class CellPaths(unittest.TestCase):
+    """PDK cells with a Magic view: the rc's addpath lines, as `extra["cell_paths"]`."""
+    PNP = "sky130_fd_pr__rf_pnp_05v5_W0p68L0p68"
+
+    def devices(self, gds, **extra):
+        j = runs.job("magic", "lvs", MAGIC_TECH, layout=gds, top="top", workdir=tmp(), extra=extra)
+        runs.run(j)
+        r = runs.results(j)
+        if not extra:  # without the library Magic may leave no netlist at all for the missing cell
+            return 0 if r.netlist is None else Path(r.netlist).read_text().count("sky130_fd_pr__pnp_05v5_W0p68L0p68")
+        self.assertIsNotNone(r.netlist, r.log[:500])
+        return Path(r.netlist).read_text().count("sky130_fd_pr__pnp_05v5_W0p68L0p68")
+
+    def test_manifest_paths_exist(self):
+        paths = SKY.magic_cell_paths
+        self.assertIn(os.path.join(PDK, "libs.ref", "sky130_fd_pr", "mag"), paths)
+        self.assertTrue(all(os.path.isdir(p) for p in paths))
+
+    def test_undefined_cell_found_on_the_path(self):
+        gds = write_gds(os.path.join(tmp(), "pnp.gds"), [("top", [(self.PNP, 0, 0)], [])])
+        self.assertEqual(self.devices(gds), 0)  # a bare GDS reader has no such cell
+        self.assertGreaterEqual(self.devices(gds, cell_paths=SKY.magic_cell_paths), 1)
+
+    def test_library_view_wins_over_a_gds_copy(self):
+        # The GDS defines the cell too (here: one met1 box, no device). Measured: addpath alone keeps the GDS copy.
+        gds = write_gds(os.path.join(tmp(), "shadow.gds"),
+                        [(self.PNP, [], [(68, 20, 0, 0, 3000, 3000)]), ("top", [(self.PNP, 0, 0)], [])])
+        self.assertEqual(self.devices(gds), 0)
+        self.assertGreaterEqual(self.devices(gds, cell_paths=SKY.magic_cell_paths), 1)
+
+    def test_library_cells_are_the_gds_cells_with_a_view(self):
+        gds = write_gds(os.path.join(tmp(), "s.gds"), [(self.PNP, [], []), ("other", [], []), ("top", [(self.PNP, 0, 0)], [])])
+        self.assertEqual(runs._library_cells(gds, SKY.magic_cell_paths, "top"), [self.PNP])
+
+
+ANTENNA_LAYOUT = """
+import pya, os
+ly = pya.Layout(); ly.read(os.path.expanduser("~/.volare/sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds"))
+inv = ly.cell("sky130_fd_sc_hd__inv_1")
+top = ly.create_cell("lr_antenna")
+top.insert(pya.CellInstArray(inv.cell_index(), pya.Trans()))
+# input A is a li1 pin at (320,1075)-(650,1315): an mcon and a met1 pad on it, then a wire of $LEN nm to the left
+top.shapes(ly.layer(67, 44)).insert(pya.Box(360, 1115, 530, 1285))
+top.shapes(ly.layer(68, 20)).insert(pya.Box(300, 1080, 590, 1320))
+if $LEN: top.shapes(ly.layer(68, 20)).insert(pya.Box(-$LEN, 1130, 590, 1270))
+o = pya.SaveLayoutOptions(); o.format = "GDS2"; o.add_cell(top.cell_index())
+ly.write(r"$OUT", o)
+"""
+
+
+def antenna_gds(length_nm):
+    d = tmp()
+    script = os.path.join(d, "mk.py")
+    Path(script).write_text(ANTENNA_LAYOUT.replace("$LEN", str(length_nm)).replace("$OUT", os.path.join(d, "ant.gds")))
+    subprocess.run(["klayout", "-b", "-r", script], check=True, capture_output=True)
+    return os.path.join(d, "ant.gds")
+
+
+@unittest.skipUnless(TOOLS["klayout"] and TOOLS["magic"], NEEDS.format("klayout, magic"))
+class MagicAntenna(unittest.TestCase):
+    def check(self, length):
+        j = runs.job("magic", "antenna", MAGIC_TECH, layout=antenna_gds(length), top="lr_antenna", workdir=tmp())
+        runs.run(j)
+        return runs.results(j)
+
+    def test_long_met1_wire_on_a_gate_flags(self):
+        r = self.check(200000)  # 200 um of met1 on inv_1's input: ratio 584 against sky130's 400
+        self.assertIs(r.clean, False, r.log[:500])
+        self.assertEqual({m.rule for m in r.markers}, {"antenna.metal1"})
+        self.assertTrue(all(isinstance(v, int) for m in r.markers for v in m.box))
+        self.assertTrue(any(m.box[0] == -200000 for m in r.markers), r.markers)  # the wire's left end, nm
+
+    def test_short_wire_is_clean(self):
+        r = self.check(0)
+        self.assertIs(r.clean, True, r.log[:500])
+
+
+@unittest.skipUnless(TOOLS["magic"], NEEDS.format("magic"))
+class MagicDensity(unittest.TestCase):
+    def check(self, cells, top):
+        gds = write_gds(os.path.join(tmp(), "d.gds"), cells)
+        j = runs.job("magic", "density", MAGIC_TECH, layout=gds, top=top, workdir=tmp(), extra={"density": SKY.magic_density})
+        runs.run(j)
+        return runs.results(j)
+
+    def test_empty_layers_flag_min(self):
+        r = self.check([("top", [], [(68, 20, 0, 0, 20000, 20000), (68, 20, 0, 0, 1000, 1000)])], "top")
+        rules = {m.rule for m in r.markers}
+        self.assertIn("MET2.density.min", rules)  # nothing on met2
+        self.assertNotIn("MET1.density.min", rules)  # fully covered
+        self.assertIn("MET1.density.max", rules)  # and over the 60 % limit
+        m = next(m for m in r.markers if m.rule == "MET1.density.max")
+        self.assertEqual(m.box, (0, 0, 20000, 20000))
+        self.assertIn("density 1.0000", m.message)
+
+    def test_in_range_is_clean(self):
+        # 50 % met1 stripes (inside 35-60 %) and nothing else asked of: restrict to the met1 limit
+        stripes = [(68, 20, x, 0, x + 1000, 20000) for x in range(0, 20000, 2000)]
+        gds = write_gds(os.path.join(tmp(), "s.gds"), [("top", [], stripes)])
+        density = {**SKY.magic_density, "layers": {"MET1": SKY.magic_density["layers"]["MET1"]}}
+        j = runs.job("magic", "density", MAGIC_TECH, layout=gds, top="top", workdir=tmp(), extra={"density": density})
+        runs.run(j)
+        r = runs.results(j)
+        self.assertIs(r.clean, True, r.log[:500] + str(r.markers))
+
+    def test_standard_cell_parses(self):
+        gds = os.path.join(HD, "gds", "sky130_fd_sc_hd.gds")
+        j = runs.job("magic", "density", MAGIC_TECH, layout=gds, top=INV, workdir=tmp(), extra={"density": SKY.magic_density})
+        runs.run(j)
+        r = runs.results(j)
+        self.assertIsNotNone(r.clean, r.log[:500])
+        self.assertIn("MET5.density.min", {m.rule for m in r.markers})  # inv_1 has no met5
+        self.assertNotIn("MET1.density.max", {m.rule for m in r.markers})
+
+
+GF = os.path.join(os.path.dirname(PDK), "gf180mcuD")
+
+
+@unittest.skipUnless(TOOLS["klayout"] and os.path.isdir(GF), NEEDS.format("klayout") + " and gf180mcuD")
+class KlayoutAntennaDensity(unittest.TestCase):
+    """gf180's decks (sky130 ships none for KLayout); the layout is one gate with a contact on its poly and a met1 wire."""
+
+    def check(self, stage, wire):
+        gf = lr.pdk("gf180mcuD", os.path.dirname(PDK))
+        d = tmp()
+        gds = write_gds(os.path.join(d, "gf.gds"), [("top", [], [(22, 0, 0, 0, 2000, 1000), (30, 0, 900, -300, 1100, 1300),
+                                                                  (33, 0, 890, 1080, 1110, 1300), (34, 0, -wire, 1050, 1200, 1330)])])
+        j = runs.job("klayout", stage, gf.deck(stage, "klayout"), layout=gds, top="top", workdir=os.path.join(d, "kl"))
+        runs.run(j)
+        return runs.results(j)
+
+    def test_antenna(self):
+        r = self.check("antenna", 400000)
+        self.assertEqual({m.rule for m in r.markers}, {"ANT.16_i_ANT.2"}, r.log[-500:])
+        self.assertIs(self.check("antenna", 1000).clean, True)
+
+    def test_density(self):
+        r = self.check("density", 1000)  # a 2 um layout is nowhere near the minimum densities
+        self.assertIs(r.clean, False, r.log[-500:])
+        self.assertTrue({"M1.4", "PL.8"} <= {m.rule for m in r.markers}, r.markers)
 
 
 @unittest.skipUnless(os.environ.get("LAYOUTRACK_REMOTE_HOST"), "needs LAYOUTRACK_REMOTE_HOST (an ssh host)")

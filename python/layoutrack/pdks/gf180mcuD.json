@@ -9,6 +9,14 @@
     "{root}/{name}"
   ],
   "grid_nm": 5,
+  "magic_cell_paths_note": "addpath lines of libs.tech/magic/gf180mcuD.magicrc 58-62 (MAGTYPE mag)",
+  "magic_cell_paths": [
+    "libs.ref/gf180mcu_fd_pr/mag",
+    "libs.ref/gf180mcu_fd_sc_mcu7t5v0/mag",
+    "libs.ref/gf180mcu_fd_sc_mcu9t5v0/mag",
+    "libs.ref/gf180mcu_fd_io/mag",
+    "libs.ref/gf180mcu_fd_ip_sram/mag"
+  ],
   "decks": {
     "magic": {
       "rc": "libs.tech/magic/gf180mcuD.magicrc"

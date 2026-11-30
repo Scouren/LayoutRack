@@ -6,8 +6,8 @@ wrote, compare two runs. Standard library only.
     r = results(j)                          # Results(clean, markers, mismatches, ...)
     compare(r, results(other)).agree
 
-Supported plans: (klayout, drc), (klayout, lvs), (klayout, erc), (magic, drc), (magic, lvs) = extraction to
-SPICE, (netgen, lvs), (calibre, drc), (calibre, lvs). A Calibre run needs its licensed host:
+Supported plans: (klayout, drc), (klayout, lvs), (klayout, erc), (klayout, antenna), (klayout, density),
+(magic, drc), (magic, lvs) = extraction to SPICE, (magic, antenna), (magic, density), (netgen, lvs), (calibre, drc), (calibre, lvs). A Calibre run needs its licensed host:
 remote_run(j, os.environ["LAYOUTRACK_CALIBRE_HOST"], setup=os.environ["LAYOUTRACK_CALIBRE_SETUP"]).
 """
 from __future__ import annotations
@@ -25,7 +25,8 @@ from typing import Any, NamedTuple
 
 __all__ = ["Job", "job", "run", "remote_run", "remote_plan", "Marker", "Results", "results", "Diff", "compare"]
 
-SUPPORTED = (("klayout", "drc"), ("klayout", "lvs"), ("klayout", "erc"), ("magic", "drc"), ("magic", "lvs"),
+SUPPORTED = (("klayout", "drc"), ("klayout", "lvs"), ("klayout", "erc"), ("klayout", "antenna"),
+             ("klayout", "density"), ("magic", "drc"), ("magic", "lvs"), ("magic", "antenna"), ("magic", "density"),
              ("netgen", "lvs"), ("calibre", "drc"), ("calibre", "lvs"))
 # Calibre: a wrapper rule file names the layout and an ASCII results database, then includes the deck.
 CALIBRE_RULES = """// Written by layoutrack.runs.job: the run's settings, then the deck.
@@ -92,14 +93,22 @@ class Diff(NamedTuple):
 MAGIC = ["magic", "-dnull", "-noconsole", "-rcfile", "/dev/null", "-T"]
 # sky130's .magicrc has hard-coded build paths; what DRC and extraction need from it is below
 # (`drc euclidean` from extra; `ext2spice lvs` includes the rc's `ext2spice scale off`).
-MAGIC_DRC = r"""# Written by layoutrack.runs.job: Magic DRC, "why<TAB>llx lly urx ury" in nm, then "#end".
-# The rc's grid (sky130: `scalegrid 1 2` when the tech's lambda denominator is below 2):
+MAGIC_READ = r"""# The rc's grid (sky130: `scalegrid 1 2` when the tech's lambda denominator is below 2):
 # without it Magic reads 5 nm GDS on a 10 nm grid and reports slivers that are not there.
 if {$env(LR_GRID) ne ""} {
     lassign $env(LR_GRID) gn gd
     if {[lindex [tech lambda] 1] < $gd} { scalegrid $gn $gd }
 }
-gds read $env(LR_LAYOUT)
+# PDK cell libraries (extra cell_paths) and the library cells the GDS also defines. A GDS copy
+# of such a cell wins over the .mag view unless the .mag is already in memory when `gds read`
+# runs with `gds noduplicates true` (measured: addpath alone, `gds readonly true`, and a plain
+# `load` before a default read all keep the GDS copy; load + noduplicates keeps the .mag).
+foreach p [split $env(LR_CELLPATHS) :] { if {$p ne ""} { addpath $p } }
+foreach c $env(LR_PRELOAD) { load $c }
+if {$env(LR_PRELOAD) ne ""} { gds noduplicates true }
+gds read $env(LR_LAYOUT)"""
+MAGIC_DRC = r"""# Written by layoutrack.runs.job: Magic DRC, "why<TAB>llx lly urx ury" in nm, then "#end".
+@READ@
 load $env(LR_TOP)
 # Checked flat: from a hierarchy, `drc listall why` leaves out errors found inside subcells
 # that no top-level check area covers (sky130 cells placed 20 um apart lost about a third).
@@ -128,19 +137,66 @@ quit -noprompt
 """
 MAGIC_EXTRACT = r"""# Written by layoutrack.runs.job: Magic extraction to a SPICE netlist for LVS.
 drc off
-# The rc's grid (sky130: `scalegrid 1 2` when the tech's lambda denominator is below 2):
-# without it Magic reads 5 nm GDS on a 10 nm grid and reports slivers that are not there.
-if {$env(LR_GRID) ne ""} {
-    lassign $env(LR_GRID) gn gd
-    if {[lindex [tech lambda] 1] < $gd} { scalegrid $gn $gd }
-}
-gds read $env(LR_LAYOUT)
+@READ@
 load $env(LR_TOP)
 select top cell
 extract do local
 extract all
 ext2spice lvs
 ext2spice -o $env(LR_NETLIST)
+quit -noprompt
+"""
+MAGIC_ANTENNA = r"""# Written by layoutrack.runs.job: Magic antennacheck; `feedback save` writes one `box` + message
+# per antenna error (Magic internal units, the top cell's frame), then "#end".
+drc off
+@READ@
+load $env(LR_TOP)
+select top cell
+extract do local
+extract all
+antennacheck
+feedback save $env(LR_REPORT)
+set f [open $env(LR_REPORT) a]
+puts $f "#unit_nm [expr {[cif scale out]*1000}]"
+puts $f "#end"
+close $f
+quit -noprompt
+"""
+# Density: `cif list cover` measures the whole cell, so each LR_STEP um tile is flattened into
+# its own cell first (the PDK's check_density.py does the same). One line per tile and layer:
+# "name<TAB>tile llx lly urx ury (nm, the top cell's frame)<TAB>covered area (um^2)".
+MAGIC_DENSITY = r"""# Written by layoutrack.runs.job: Magic density per tile.
+drc off
+@READ@
+load $env(LR_TOP)
+select top cell
+expand
+set s [cif scale out]
+set fb [box values]
+cif ostyle $env(LR_STYLE)
+set step $env(LR_STEP)
+set x0 [expr {[lindex $fb 0]*$s}]; set y0 [expr {[lindex $fb 1]*$s}]
+set x1 [expr {[lindex $fb 2]*$s}]; set y1 [expr {[lindex $fb 3]*$s}]
+set f [open $env(LR_REPORT) w]
+for {set y $y0} {$y < $y1} {set y [expr {$y+$step}]} {
+    for {set x $x0} {$x < $x1} {set x [expr {$x+$step}]} {
+        set xe [expr {min($x+$step,$x1)}]; set ye [expr {min($y+$step,$y1)}]
+        load $env(LR_TOP)
+        box values ${x}um ${y}um ${xe}um ${ye}um
+        flatten -dobbox -nolabels lr_tile
+        load lr_tile
+        select top cell
+        set tb [box values]
+        set area [expr {([lindex $tb 2]-[lindex $tb 0])*([lindex $tb 3]-[lindex $tb 1])*$s*$s}]
+        foreach {name layer} $env(LR_LAYERS) {
+            if {[catch {cif list cover $layer} c]} { set c 0 }
+            puts $f "$name\t[expr {round($x*1000)}] [expr {round($y*1000)}] [expr {round($xe*1000)}] [expr {round($ye*1000)}]\t[expr {$c*$area}]"
+        }
+        cellname delete lr_tile
+    }
+}
+puts $f "#end"
+close $f
 quit -noprompt
 """
 
@@ -153,6 +209,12 @@ def job(tool: str, stage: str, deck: str, *, layout: str, top: str, workdir: str
     `-rd` keys; Magic {"euclidean": True/False, "style": "drc(full)"}: euclidean defaults to the
     rc beside the tech file (`<stem>.magicrc`, `drc euclidean on|off`) (Magic's own default
     style is the tech's first, sky130's `drc(fast)`, which skips the `cif*` rules); Netgen {"layout_cell", "netlist_cell"}.
+    Magic `cell_paths` (Pdk.magic_cell_paths): library directories added with `addpath` before `gds read`; a
+    cell the GDS also defines and a `.mag` there has is read from the `.mag` (see MAGIC_READ for the
+    measurement). `antenna`: KLayout runs the PDK's antenna deck (`Pdk.deck("antenna", "klayout")`, gf180;
+    sky130 ships none), Magic `antennacheck` after extraction, `deck` the tech file. `density`: KLayout the PDK's
+    density deck (gf180), Magic extra={"density": Pdk.magic_density}: `cif list cover` on step_um tiles,
+    judged in window_um windows of layout (a layout smaller than a window is one window).
     Calibre: deck and layout are copied into `workdir` (so the wrapper `rules.svrf` names
     them the same here and on a remote host); the run is `calibre -drc -hier rules.svrf`."""
     if (tool, stage) not in SUPPORTED:
@@ -177,6 +239,8 @@ def job(tool: str, stage: str, deck: str, *, layout: str, top: str, workdir: str
             rd["report"] = w("report.lvsdb")
         else:
             rd["report"] = outputs["report"]
+        if stage in ("antenna", "density"):
+            rd["topcell"] = top  # gf180's decks read $topcell
         rd.update(extra)
         argv = ["klayout", "-b", "-r", deck] + [a for k, v in rd.items() for a in ("-rd", f"{k}={v}")]
     elif tool == "calibre":
@@ -204,22 +268,37 @@ def job(tool: str, stage: str, deck: str, *, layout: str, top: str, workdir: str
         argv = ["calibre", "-lvs" if lvs else "-drc", "-hier", "rules.svrf"]
     elif tool == "magic":
         euclid, style = extra.pop("euclidean", None), extra.pop("style", "")
+        paths = [os.path.abspath(p) for p in extra.pop("cell_paths", ())]
+        density = extra.pop("density", None) if stage == "density" else None
         if euclid is None and stage == "drc":
             euclid = _rc_euclidean(deck)
+        if stage == "density" and density is None:
+            raise ValueError("magic density needs extra={'density': pdk.magic_density} (style, step_um, window_um, layers)")
         if extra:
-            raise ValueError(f"magic: unknown extra {sorted(extra)}; known: euclidean, style")
+            raise ValueError(f"magic: unknown extra {sorted(extra)}; known: euclidean, style, cell_paths"
+                             + (", density" if stage == "density" else ""))
         inputs["script"] = w("driver.tcl")
-        env = {"LR_LAYOUT": layout, "LR_TOP": top, "LR_GRID": _rc_grid(deck)}
-        if stage == "drc":
+        env = {"LR_LAYOUT": layout, "LR_TOP": top, "LR_GRID": _rc_grid(deck), "LR_CELLPATHS": ":".join(paths),
+               "LR_PRELOAD": " ".join(_library_cells(layout, paths, top))}
+        if stage in ("drc", "antenna", "density"):
             outputs = {"report": w("report.txt"), "log": w("log.txt")}
-            env |= {"LR_REPORT": outputs["report"], "LR_EUCLID": {True: "on", False: "off", None: ""}.get(euclid, euclid),
-                    "LR_STYLE": style}
+            env["LR_REPORT"] = outputs["report"]
+        if stage == "drc":
+            env |= {"LR_EUCLID": {True: "on", False: "off", None: ""}.get(euclid, euclid), "LR_STYLE": style}
             script = MAGIC_DRC
+        elif stage == "antenna":
+            script = MAGIC_ANTENNA
+        elif stage == "density":
+            inputs["config"] = w("density.json")
+            Path(inputs["config"]).write_text(json.dumps(density))
+            env |= {"LR_STYLE": density["style"], "LR_STEP": str(density["step_um"]),
+                    "LR_LAYERS": " ".join(f"{n} {v[0]}" for n, v in density["layers"].items())}
+            script = MAGIC_DENSITY
         else:
             outputs = {"netlist": w(top + ".spice"), "log": w("log.txt")}
             env["LR_NETLIST"] = outputs["netlist"]
             script = MAGIC_EXTRACT
-        Path(inputs["script"]).write_text(script)
+        Path(inputs["script"]).write_text(script.replace("@READ@", MAGIC_READ))
         argv = MAGIC + [deck, inputs["script"]]
     else:  # netgen lvs
         if netlist is None:
@@ -235,6 +314,28 @@ def job(tool: str, stage: str, deck: str, *, layout: str, top: str, workdir: str
         if os.path.exists(p):
             os.remove(p)
     return Job(tool, stage, tuple(argv), cwd, env, inputs, outputs)
+
+
+def _gds_cells(path: str) -> list[str]:
+    """Structure names of a GDS stream (STRNAME records), without reading the geometry."""
+    names = []
+    with open(path, "rb") as f:
+        while len(h := f.read(4)) == 4:
+            n, kind = int.from_bytes(h[:2], "big"), h[2]
+            body = f.read(n - 4)
+            if kind == 6:
+                names.append(body.rstrip(b"\0").decode("ascii", "replace"))
+            elif kind == 4:  # ENDLIB
+                break
+    return names
+
+
+def _library_cells(layout: str, paths: list[str], top: str) -> list[str]:
+    """Cells the GDS defines that also have a .mag view in `paths`, except the top."""
+    if not paths:
+        return []
+    have = {Path(m).stem for d in paths if os.path.isdir(d) for m in Path(d).glob("*.mag")}
+    return sorted((have & set(_gds_cells(layout))) - {top})
 
 
 def _rc_grid(tech: str) -> str:
@@ -413,6 +514,56 @@ def _magic(path: str) -> list[Marker]:
     return out
 
 
+def _magic_antenna(path: str) -> list[Marker]:
+    """`feedback save` output: `box llx lly urx ury` (Magic internal units, 5 nm in sky130) then
+    `feedback add "message" colour`, then `#unit_nm`. The rule is "antenna.<plane>" from "Antenna error at plane <plane>"."""
+    text = Path(path).read_text()
+    if "#end" not in text:
+        raise ValueError("Magic's antenna dump has no #end: the driver did not finish")
+    unit = float(re.search(r"^#unit_nm (\S+)", text, re.M)[1])
+    out = []
+    for m in re.finditer(r'^box (-?\d+) (-?\d+) (-?\d+) (-?\d+)\nfeedback add "([^"]*)"', text, re.M):
+        msg = m[5].strip()
+        plane = re.search(r"plane (\S+)", msg)
+        out.append(Marker("antenna." + plane[1] if plane else "antenna", "", tuple(round(int(v) * unit) for v in m.groups()[:4]), msg))
+    return out
+
+
+def _density(config: str, path: str) -> list[Marker]:
+    """Windows of `window_um` made of whole `step_um` tiles, slid one tile at a time; one marker per
+    window and layer outside [min, max], its density in the message. A layout smaller than a
+    window is one window."""
+    cfg = json.loads(Path(config).read_text())
+    lines = Path(path).read_text().splitlines()
+    if "#end" not in lines:
+        raise ValueError("Magic's density dump has no #end: the driver did not finish")
+    tiles: dict[str, dict] = {}
+    for ln in lines:
+        if ln.startswith("#"):
+            continue
+        name, box, cov = ln.split("\t")
+        x0, y0, x1, y1 = map(int, box.split())
+        tiles.setdefault(name, {})[(x0, y0)] = ((x0, y0, x1, y1), float(cov))
+    out = []
+    n = max(1, round(cfg["window_um"] / cfg["step_um"]))
+    for name, (_, lo, hi) in cfg["layers"].items():
+        t = tiles.get(name, {})
+        xs, ys = sorted({k[0] for k in t}), sorted({k[1] for k in t})
+        for i in range(max(1, len(xs) - n + 1)):
+            for j in range(max(1, len(ys) - n + 1)):
+                win = [t[(x, y)] for x in xs[i:i + n] for y in ys[j:j + n] if (x, y) in t]
+                if not win:
+                    continue
+                area = sum((b[2] - b[0]) * (b[3] - b[1]) for b, _ in win) / 1e6  # nm^2 -> um^2
+                d = sum(c for _, c in win) / area
+                if d < lo - 1e-9 or d > hi + 1e-9:
+                    box = (min(b[0] for b, _ in win), min(b[1] for b, _ in win),
+                           max(b[2] for b, _ in win), max(b[3] for b, _ in win))
+                    out.append(Marker(f"{name}.density.{'min' if d < lo else 'max'}", "", box,
+                                      f"{name} density {d:.4f} outside [{lo}, {hi}] in its window"))
+    return out
+
+
 def _calibre(path: str) -> list[Marker]:
     lines = Path(path).read_text().splitlines()
     nm = 1000 / float(lines[0].split()[1])  # line 0: "top <precision>" (database units per um)
@@ -544,6 +695,12 @@ def results(j: Job) -> Results:
                 if not os.path.exists(j.outputs["netlist"]):
                     raise ValueError("Magic wrote no netlist")
                 netlist, why = j.outputs["netlist"], "extraction only: compare its netlist with a netgen job"
+            elif (j.tool, j.stage) == ("magic", "antenna"):
+                markers = _magic_antenna(j.outputs["report"])
+                clean = not markers
+            elif (j.tool, j.stage) == ("magic", "density"):
+                markers = _density(j.inputs["config"], j.outputs["report"])
+                clean = not markers
             else:
                 reader = {"klayout": _klayout, "magic": _magic, "calibre": _calibre}[j.tool]
                 markers = reader(j.outputs["report"])

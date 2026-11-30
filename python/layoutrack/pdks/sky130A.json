@@ -9,6 +9,37 @@
     "{root}/{name}"
   ],
   "grid_nm": 5,
+  "magic_cell_paths_note": "addpath lines of libs.tech/magic/sky130A.magicrc 67-79 (MAGTYPE mag)",
+  "magic_cell_paths": [
+    "libs.ref/sky130_fd_pr/mag",
+    "libs.ref/sky130_fd_io/mag",
+    "libs.ref/sky130_fd_sc_hd/mag",
+    "libs.ref/sky130_fd_sc_hdll/mag",
+    "libs.ref/sky130_fd_sc_hs/mag",
+    "libs.ref/sky130_fd_sc_hvl/mag",
+    "libs.ref/sky130_fd_sc_lp/mag",
+    "libs.ref/sky130_fd_sc_ls/mag",
+    "libs.ref/sky130_fd_sc_ms/mag",
+    "libs.ref/sky130_osu_sc/mag",
+    "libs.ref/sky130_osu_sc_t18/mag",
+    "libs.ref/sky130_ml_xx_hd/mag",
+    "libs.ref/sky130_sram_macros/mag"
+  ],
+  "magic_density_note": "limits and layers of libs.tech/magic/check_density.py (700 um windows, 70 um steps), cif style density of sky130A.tech",
+  "magic_density": {
+    "style": "density",
+    "step_um": 70,
+    "window_um": 700,
+    "layers": {
+      "FOM": ["fom_all", 0.33, 0.57],
+      "LI1": ["li_all", 0.35, 0.60],
+      "MET1": ["m1_all", 0.35, 0.60],
+      "MET2": ["m2_all", 0.35, 0.60],
+      "MET3": ["m3_all", 0.35, 0.60],
+      "MET4": ["m4_all", 0.35, 0.60],
+      "MET5": ["m5_all", 0.45, 0.76]
+    }
+  },
   "decks": {
     "magic": {
       "rc": "libs.tech/magic/sky130A.magicrc"
