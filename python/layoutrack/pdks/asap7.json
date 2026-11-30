@@ -1,0 +1,61 @@
+{
+  "name": "asap7",
+  "aliases": [
+    "asap7sc7p5t",
+    "asap7_7p5t",
+    "asap-7"
+  ],
+  "probes": [
+    "{root}"
+  ],
+  "env_probes": [
+    "{ASAP7_ROOT}",
+    "{FLOW_HOME}/platforms/asap7",
+    "{ORFS_ROOT}/flow/platforms/asap7"
+  ],
+  "grid_nm": 1,
+  "dbu_nm": 0.25,
+  "decks": {
+    "drc": {
+      "klayout": "drc/asap7.lydrc"
+    }
+  },
+  "lef": "lef/asap7_tech_1x_201209.lef",
+  "lyp": "KLayout/asap7.lyp",
+  "rules_sources": [
+    [
+      "klayout",
+      "drc/asap7.lydrc",
+      null
+    ],
+    [
+      "lef",
+      "lef/asap7_tech_1x_201209.lef",
+      null
+    ]
+  ],
+  "optional": {
+    "drm": [
+      "$ASAP7_PDK/docs/asap7_drm_201207a.pdf",
+      "~/pdks/asap7_pdk_r1p7/docs/asap7_drm_201207a.pdf",
+      "~/.sc/cache/lambdapdk-*/lambdapdk/asap7/base/docs/asap7_drm_201207a.pdf"
+    ],
+    "layermap": [
+      "$ASAP7_PDK/cdslib/asap7_TechLib_10/asap7_TechLib_08.layermap",
+      "~/pdks/asap7_pdk_r1p7/cdslib/asap7_TechLib_10/asap7_TechLib_08.layermap",
+      "~/.sc/cache/lambdapdk-*/lambdapdk/asap7/base/apr/asap7.layermap"
+    ]
+  },
+  "layer_aliases": {
+    "well": [
+      "nwell"
+    ]
+  },
+  "roles": {
+    "diff": "Active",
+    "poly": "Gate",
+    "nwell": "well",
+    "nimplant": "Nselect",
+    "pimplant": "Pselect"
+  }
+}

@@ -33,7 +33,7 @@ __all__ = [
     "Layer", "Check", "Connect", "DeviceRule", "Stack", "Rules",
     "read", "read_file", "write", "translate", "caps", "why_not", "Deck", "to_python",
     "Job", "job", "run", "remote_run", "Marker", "Results", "results", "Diff", "compare",
-    "pdk", "ROLES", "Pdk", "PdkLayer", "Answer", "CutArray", "DeviceLimits",
+    "pdk", "ROLES", "Pdk", "PdkLayer", "Answer", "RoleConnect", "CutArray", "DeviceLimits",
 ]
 
 #: Readable and/or writable dialects (see README "Dialects" for which way each goes).
@@ -401,7 +401,7 @@ def _doc(rules: Rules) -> dict:
 # Plan, run, parse: three calls, so the caller decides how and where tools run
 # (local, queue, container). LayoutRack never runs a tool behind your back.
 from .runs import Diff, Job, Marker, Results, compare, job, remote_run, results, run  # noqa: E402
-from .pdk import Answer, CutArray, DeviceLimits, Pdk, PdkLayer, ROLES, pdk  # noqa: E402
+from .pdk import Answer, RoleConnect, CutArray, DeviceLimits, Pdk, PdkLayer, ROLES, pdk  # noqa: E402
 
 
 # ---------------------------------------------------------------- builder

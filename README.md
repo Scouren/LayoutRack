@@ -67,6 +67,7 @@ Put `python/` on `PYTHONPATH` after `zig build py`.
 import layoutrack as lr
 
 pdk = lr.pdk("sky130A")              # also "gf180mcuD", "ihp-sg13g2"; root from $PDK_ROOT or ~/.volare
+                                     # "asap7": the ORFS platform dir, from $ASAP7_ROOT (KLayout DRC and LEF only)
 q = pdk.query()
 
 a = q.width("metal1")
@@ -135,7 +136,8 @@ any deck it reads into such a script.
 | `layermap` | | ✓ | KLayout `.lyp`, GDS map |
 | `rules` | ✓ | ✓ | LayoutRack's canonical JSON, lossless |
 
-Tested on sky130A, gf180mcuD, IHP sg13g2 and FreePDK45. Not yet: PEX (ITF, xRC),
+Tested on sky130A, gf180mcuD, IHP sg13g2 and FreePDK45, and on ASAP7 for KLayout DRC and the technology
+LEF only (no Magic tech, Netgen setup or open LVS deck exists for it). Not yet: PEX (ITF, xRC),
 Calibre PERC, density and antenna checks; ERC is in progress.
 
 ## How translations are checked

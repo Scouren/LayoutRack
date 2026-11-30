@@ -25,6 +25,7 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import layoutrack as lr
+pdk_mod = sys.modules["layoutrack.pdk"]
 
 SIBLINGS = HERE.parent.parent
 SPICE = HERE / "fixtures/spicerack_sky130A_layout.json"  # SpiceRack's old layout section, frozen
@@ -491,6 +492,70 @@ class CrossPdk(unittest.TestCase):
                         self.assertIsInstance(a, lr.Answer)
                         self.assertGreaterEqual(a.line, 1)
                         self.assertTrue(lines(a.file)[a.line - 1].strip())
+
+def chain(q, pairs):
+    """Each (lower, cut, upper) joins in the query's connects(), and its line holds a statement."""
+    for lower, cut, upper in pairs:
+        rows = [c for c in q.connects(cut) if (c.lower, c.upper) == (lower, upper)]
+        assert rows, (lower, cut, upper)
+        yield rows[0]
+
+
+@unittest.skipUnless(installed("sky130A"), "sky130A not installed under $PDK_ROOT")
+class Sky130Connects(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pdk = lr.pdk("sky130A")
+        cls.q = cls.pdk.query()
+
+    def test_metal_chain(self):
+        pairs = [("metal%d" % i, "via%d" % i, "metal%d" % (i + 1)) for i in range(1, 5)]
+        for row in chain(self.q, [("li", "via0", "metal1"), *pairs]):
+            self.assertIsInstance(row, lr.RoleConnect)
+            self.assertEqual((row.source_kind, row.rule_id), ("primary", None))
+            self.assertTrue(Path(row.file).samefile(self.pdk.rules_source[1]))
+            self.assertIn(row.cut.replace("via0", "mcon").replace("via1", "via"), lines(row.file)[row.line - 1])
+
+    def test_contacts_reach_li(self):
+        for lower in ("poly", "ndiff", "pdiff", "ntap", "ptap"):
+            row = next(chain(self.q, [(lower, "contact", "li")]))
+            self.assertIn("locali", lines(row.file)[row.line - 1])  # `pc poly locali`
+        self.assertTrue({c.lower for c in self.q.connects("li")} >= {"poly", "ndiff", "ntap"})
+
+    def test_unmapped_layers_keep_their_name(self):
+        self.assertTrue(any(c.lower == "obsli1" and c.cut == "obsli1c" for c in self.q.connects()))
+
+    def test_multi_statement_id(self):
+        # diff/tap.19 is two statements: a spacing (760) and an enclosure (330).
+        checks = [c for c in self.q.rules.checks if c.id == "diff/tap.19"]
+        self.assertEqual(sorted((c.kind, c.value) for c in checks), [("enclose", 330), ("space", 760)])
+        self.assertEqual([c.source[1] for c in checks], [4098, 4110])
+        # Every statement is a candidate; the strictest is the answer; ties keep both.
+        answer = pdk_mod._governing(checks)
+        self.assertEqual((answer.nm, len(answer.candidates)), (760, 2))
+        self.assertEqual(sorted(c.nm for c in answer.candidates), [330, 760])
+        # rla's operand pick (where="allnwell") selects the enclosure statement alone
+        self.assertEqual([c.source[1] for c in checks if "allnwell" in pdk_mod._operands(c)], [4110])
+
+
+@unittest.skipUnless(installed("gf180mcuD"), "gf180mcuD not installed")
+class Gf180Connects(unittest.TestCase):
+    def test_via1(self):
+        q = lr.pdk("gf180mcuD").query()
+        rows = list(chain(q, [("metal1", "via1", "metal2"), ("poly", "contact", "metal1"), ("ndiff", "contact", "metal1")]))
+        self.assertEqual(rows[0].line, 211)
+        self.assertTrue(all(lines(r.file)[r.line - 1].startswith("connect") or "metal" in lines(r.file)[r.line - 1] for r in rows))
+
+
+@unittest.skipUnless(installed("ihp-sg13g2"), "IHP sg13g2 not installed")
+class IhpConnects(unittest.TestCase):
+    def test_via1(self):
+        p = lr.pdk("ihp-sg13g2")
+        q = p.query()
+        rows = list(chain(q, [("metal1", "via1", "metal2"), ("poly", "contact", "metal1")]))
+        self.assertEqual(rows[0].source_kind, "primary")
+        self.assertTrue(Path(rows[0].file).samefile(p.rules_source[1]))
+        self.assertIn("connect(", lines(rows[0].file)[rows[0].line - 1])
 
 
 if __name__ == "__main__":

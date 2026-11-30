@@ -7,13 +7,14 @@ decks maps stage to tool to path. rules_sources contains ordered [dialect, path,
 magicrc or null] alternatives. lef, lyp and cifoutput identify the layer sources.
 roles binds non-portable role names to layers. local_interconnect identifies a
 routing layer below metal1. derived defines additional canonical expressions.
-layer_aliases adds names used by other files in the kit. drawn_as gives a
+magic_cell_paths and magic_density feed runs.job. layer_aliases adds names used by other files in the kit. drawn_as gives a
 recognition type's emitted CIF layer when it shares a mask with another type.
 rule_aliases preserves
 the Magic id, KLayout id and evidence for each cross-deck rule correspondence.
 """
 from __future__ import annotations
 
+import glob
 import json
 import os
 import re
@@ -85,6 +86,10 @@ def _lyp_layers(path):
             continue
         prefix, layer, datatype = match.groups()
         label = entry.get("name", "").partition(" - ")[0] or prefix or f"{layer}/{datatype}"
+        # ASAP7 (ORFS) names a layer "19 / 0 M1 drawing": read it as M1.drawing.
+        asap = re.fullmatch(r"\d+\s*/\s*\d+\s+(\S+)\s+(\w+)", label)
+        if asap:
+            label = f"{asap[1]}.{asap[2].lower()}"
         base, dot, purpose = label.rpartition(".")
         if not dot:
             base = label
@@ -163,6 +168,32 @@ class Pdk:
             raise FileNotFoundError(result)
         return str(result)
 
+    @property
+    def magic_cell_paths(self) -> list[str]:
+        """The Magic cell-library directories of the kit's rc (`runs.job(..., extra={"cell_paths": ...})`), existing ones only."""
+        found = (Path(self.root, p) for p in self._manifest.get("magic_cell_paths", ()))
+        return [str(p) for p in found if p.is_dir()]
+
+    @property
+    def magic_density(self) -> dict | None:
+        """Magic density step, window and layer limits (`runs.job("magic", "density", ...)` extra `density`), or None."""
+        return self._manifest.get("magic_density")
+
+    def _fit(self, dialect, rules):
+        """A KLayout deck says `1.dbu` of the layout it will run on; the manifest knows which (nm)."""
+        dbu = self._manifest.get("dbu_nm")
+        return rules._replace(dbu_nm=dbu) if dbu is not None and dialect == "klayout" else rules
+
+    def optional(self, name) -> str | None:
+        """A file the manifest lists under `optional` that lives outside the kit directory
+        (ASAP7's reference manual, a layer map): the first existing match of its glob
+        templates (`~` and `$VAR` expanded), else None."""
+        for template in self._manifest.get("optional", {}).get(name, ()):
+            for path in sorted(glob.glob(os.path.expandvars(os.path.expanduser(template)))):
+                if Path(path).is_file():
+                    return path
+        return None
+
     @cached_property
     def _lef(self):
         path = Path(self.root, self._manifest["lef"])
@@ -182,7 +213,7 @@ class Pdk:
         layers = {}
         pairs = {}
         lyp = Path(self.root, self._manifest["lyp"])
-        cif = Path(self.root, self._manifest["cifoutput"])
+        cif = Path(self.root, self._manifest.get("cifoutput", "-"))  # absent for kits with no Magic tech
         for read_layers, path in ((_lyp_layers, lyp), (_cif_layers, cif)):
             if path.is_file():
                 for layer in read_layers(path):
@@ -234,6 +265,7 @@ class Pdk:
             try:
                 # read_file loads the sibling <stem>.magicrc in the core.
                 rules, report = read_file(dialect, str(path), layer_names=self._drawing_names(self._physical))
+                rules = self._fit(dialect, rules)
             except (LayoutRackError, OSError, ValueError) as e:
                 errors.append(f"{path}: {e}")
                 continue
@@ -255,6 +287,7 @@ class Pdk:
             rd = self._manifest.get("secondary_rd", {}).get(dialect)
             try:
                 rules, _ = read_file(dialect, str(path), layer_names=self.layer_names(), **({"rd": rd} if rd else {}))
+                rules = self._fit(dialect, rules)
             except (LayoutRackError, OSError, ValueError):
                 continue
             if rules.checks:
@@ -283,7 +316,7 @@ class Pdk:
         if names == self._drawing_names(self._physical):
             return self._selection[1]
         dialect, path, _ = self.rules_source
-        return read_file(dialect, path, layer_names=names)[0]
+        return self._fit(dialect, read_file(dialect, path, layer_names=names)[0])
 
     def rules(self) -> Rules:
         return self._named_rules
@@ -409,9 +442,12 @@ class Pdk:
                     assign("li", layer.name, "lef")
                 else:
                     metal += 1
-                    assign(f"metal{metal}", layer.name, "lef")
+                    # ASAP7's tenth routing layer is its pad: outside the role vocabulary.
+                    if f"metal{metal}" in ROLES:
+                        assign(f"metal{metal}", layer.name, "lef")
                     if pending_cut and below:
-                        assign(f"via{metal - 1}", pending_cut, "lef")
+                        if f"via{metal - 1}" in ROLES:
+                            assign(f"via{metal - 1}", pending_cut, "lef")
                     elif pending_cut:
                         assign("contact", pending_cut, "lef")
                 below, pending_cut = layer.name, None
@@ -467,14 +503,25 @@ def pdk(name, root=None) -> Pdk:
         known.append(canonical)
         if name.casefold() not in {s.casefold() for s in (canonical, *manifest["aliases"])}:
             continue
-        base = os.environ.get("PDK_ROOT") if root is None else root
-        probes = ([] if base else manifest.get("default_probes", [])) + manifest["probes"]
-        paths = [Path(p.format(root=base or "~/.volare", name=canonical)).expanduser().absolute()
-                 for p in probes]
+        env_probes = manifest.get("env_probes")
+        if env_probes is not None:
+            # A kit that is itself a platform directory (ORFS asap7): `root` is that directory,
+            # else the first template whose environment variables are all set.
+            paths = [Path(root).expanduser().absolute()] if root is not None else [
+                Path(t.format_map(os.environ)).expanduser().absolute() for t in env_probes
+                if all(v in os.environ for v in re.findall(r"{(\w+)}", t))]
+            hint = " Set " + " or ".join(sorted({v for t in env_probes for v in re.findall(r"{(\w+)}", t)})) + \
+                " or pass root=" if root is None and not paths else ""
+        else:
+            base = os.environ.get("PDK_ROOT") if root is None else root
+            probes = ([] if base else manifest.get("default_probes", [])) + manifest["probes"]
+            paths = [Path(p.format(root=base or "~/.volare", name=canonical)).expanduser().absolute()
+                     for p in probes]
+            hint = ""
         for path in paths:
             if path.is_dir():
                 return Pdk(manifest, path, file)
-        raise FileNotFoundError(f"{canonical} not installed. Probed " + ", ".join(map(str, paths)))
+        raise FileNotFoundError(f"{canonical} not installed. Probed " + ", ".join(map(str, paths)) + hint)
     raise KeyError(f"Unknown PDK {name!r}. Available kits are {', '.join(known)}")
 
 
@@ -508,6 +555,26 @@ class DeviceLimits(NamedTuple):
     source: str
 
 
+class RoleConnect(NamedTuple):
+    """Two conductors joined through a cut (or touching, cut None).
+
+    lower and upper are role names; a layer with no role keeps the deck's own
+    layer name (so `padl` or `ldndiff` can appear). cut is a role, or the deck
+    name when it has none. rule_id is None: connectivity statements carry no id."""
+    lower: str
+    upper: str
+    cut: str | None
+    rule_id: str | None
+    file: str
+    line: int
+    source_kind: str
+
+
+_STACK = ("poly", "ndiff", "pdiff", "ntap", "ptap", "diff", "tap", "li",
+          *(f"metal{i}" for i in range(1, 10)))
+_CUTS = ("contact", "mim_cut", *(f"via{i}" for i in range(9)))
+
+
 def _exact_spacing(check):
     # A Magic edge rule is exactly a spacing when it only measures the distance
     # between its two type sets: no far-side exemption (ok_types), no corner
@@ -529,6 +596,8 @@ def _answer(check, kind=None, source_kind="primary"):
 
 
 def _governing(checks, kind=None, source_kind="primary"):
+    # A rule id may label several statements (diff/tap.19): each is a candidate,
+    # the largest value answers, the first in file order on ties.
     candidates = tuple(_answer(c, kind, source_kind) for c in checks)
     if candidates:
         best = max(candidates, key=lambda a: Decimal(a.nm))
@@ -901,6 +970,56 @@ class _Query:
             below = "li" if cut_role == "via0" else "metal" + cut_role[3:]
         components = self.width(cut_role), self.space(cut_role), self.enclose(below, cut_role)
         return CutArray(*components, "fallback") if all(components) else None
+
+    def _connect_role(self, name, order):
+        found = [r for r in self.role_members if self._matches(name, r)]
+        return next((r for r in order if r in found), found[0] if found else name)
+
+    def _connect_rows(self, rules, file, source_kind):
+        def role(name, cut=False):
+            return self._connect_role(name, _CUTS if cut else _STACK)
+
+        def rank(r):
+            return _STACK.index(r) - 6 if r in _STACK[7:] else 0  # li 1, metalN N+1; the rest 0
+
+        def cut_of(name):
+            r = role(name, True)
+            return r if r in _CUTS else None
+
+        rows, nodes = [], {}
+        for link in rules.connects:
+            if link.kind != "hard" or link.a == link.b:
+                continue
+            if link.via:
+                lo, up = sorted((role(link.a), role(link.b)), key=rank)
+                rows.append(RoleConnect(lo, up, role(link.via, True), None, file, link.line, source_kind))
+                continue
+            # A KLayout `connect(a, b)` chain: a cut layer is a node joining its neighbours.
+            for node, other in ((link.a, link.b), (link.b, link.a)):
+                if cut_of(node):
+                    nodes.setdefault(node, []).append((role(other), link.line))
+        for node, near in nodes.items():
+            top = max(rank(r) for r, _ in near)
+            for lo, line in (n for n in near if rank(n[0]) < top):
+                rows += [RoleConnect(lo, up, cut_of(node), None, file, line, source_kind)
+                         for up, _ in near if rank(up) == top]
+        return tuple(dict.fromkeys(rows))
+
+    @cached_property
+    def _all_connects(self):
+        rows = self._connect_rows(self.rules, self.pdk.rules_source[1], self.source_kind)
+        if rows:
+            return rows
+        try:  # no connectivity in the primary source: the KLayout LVS deck's `connect`s
+            path = self.pdk.deck("lvs", "klayout")
+            rules, _ = read_file("klayout", path, stage="lvs", layer_names=self.pdk.layer_names())
+        except (KeyError, OSError, LayoutRackError, ValueError):
+            return ()
+        return self._connect_rows(rules, path, "klayout")
+
+    def connects(self, role=None) -> tuple[RoleConnect, ...]:
+        """Canonical connectivity by role; with a role, only the rows it is the lower, upper or cut of."""
+        return tuple(c for c in self._all_connects if role in (None, c.lower, c.upper, c.cut))
 
     def device(self, name) -> DeviceLimits | None:
         devices = self._devices(name)

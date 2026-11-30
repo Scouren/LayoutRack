@@ -24,10 +24,14 @@ print(ihp.query().width("metal1").nm)  # 160 from the IHP DRC deck
 
 `lr.pdk(name, root=None)` accepts the registered name or a manifest alias. An explicit root takes precedence over `PDK_ROOT`, followed by `~/.volare`. SKY130 and GF180 live under the named subdirectory of that root. The IHP manifest also locates the checkout under `~/pdk/IHP-Open-PDK/ihp-sg13g2` and then `~/pdks/IHP-Open-PDK/ihp-sg13g2`. Failed discovery raises `FileNotFoundError` with the paths it tried.
 
+ASAP7 is an OpenROAD-flow-scripts platform directory, not a name under a PDK root. `lr.pdk("asap7", root=None)` takes `root` as that directory (`.../flow/platforms/asap7`, holding `drc/asap7.lydrc`, `lef/`, `KLayout/asap7.lyp`), else the first of `$ASAP7_ROOT`, `$FLOW_HOME/platforms/asap7` and `$ORFS_ROOT/flow/platforms/asap7` whose variables are set; `$PDK_ROOT` does not apply. `Pdk.optional(name)` returns the first existing file among the manifest's `optional` globs, or `None`: `"drm"` (the reference manual `asap7_drm_201207a.pdf`, from `$ASAP7_PDK/docs`, `~/pdks/asap7_pdk_r1p7/docs` or lambdapdk's cache) and `"layermap"` (the Cadence layer map). Neither is needed by anything the package does.
+
 | Member of `Pdk` | Result |
 |---|---|
 | `name`, `root`, `grid_nm` | Canonical name, selected PDK directory, manufacturing grid in nm |
 | `deck(stage, tool)` | Installed path as a string. An unknown pair raises `KeyError` listing the available pairs |
+| `magic_cell_paths` | The kit's Magic cell-library directories (the rc's `addpath` lines, `magic_cell_paths` in the manifest), existing ones only. `runs.job("magic", ..., extra={"cell_paths": pdk.magic_cell_paths})` adds them before `gds read` so PDK cells with a Magic view (sky130 `rf_pnp`, `cap_vpp`, the seal ring) load; a cell the GDS also defines is read from the `.mag` |
+| `magic_density` | Step, window and layer limits for `runs.job("magic", "density", ..., extra={"density": pdk.magic_density})` (sky130: 700 um windows of 70 um tiles, limits of `check_density.py`), or `None` |
 | `rules_source` | Tuple of dialect, path, rc path or `None`, describing the selected reader input |
 | `rules()` | Cached `lr.Rules` for that input |
 | `layer_names()` | Drawing names mapped to GDS (layer, datatype) pairs for the reader |
@@ -61,6 +65,7 @@ q.area(role)
 q.notch(role)
 q.cut_array(cut_role)
 q.device(name)
+q.connects(role=None)
 ```
 
 The first six return an `Answer` or `None`. The public record types are exported from `layoutrack`.
@@ -83,6 +88,18 @@ Single-layer spacing and spacing between a pair are distinct queries. A pair can
 
 The KLayout reader represents a rectangular enclosure exception with the `rect_filter` option. The `one_side`, `two_sides`, `two_connected_sides` and `two_opposite_sides` tokens identify directional rows in these queries. Both directional selectors retain the original options so callers can check the exact geometry covered.
 
+### Connectivity by role
+
+`q.connects(role=None)` returns a tuple of `RoleConnect(lower, upper, cut, rule_id, file, line, source_kind)`, one per joint the canonical `Rules.connects` states: `lower` and `upper` are the conductors (lower first, by stack order: poly/diffusion, `li`, `metal1`...), `cut` the contact or via between them. Each layer maps to a role with the same identity machinery as the rules (`_matches`); the preferred role wins when several match (`met3` is `metal3`, not `mim_bottom`; `ndiffc` is `contact`). **A layer with no role keeps the deck's layer name** (`obsli1`, `padl`, `ldndiff`), so a caller tests `row.lower in ROLES`. `rule_id` is always `None`: connectivity statements carry no rule id. `file` and `line` locate the statement (`source_kind` as for `Answer`); `connects(role)` keeps the rows whose lower, upper or cut equals `role` exactly.
+
+`runs.job(tool, "antenna" | "density", deck, ...)` plans the antenna and density checks and `runs.results` returns the same `Marker`s as DRC. KLayout runs the kit's own deck (`pdk.deck("antenna", "klayout")`, gf180mcuD; sky130 ships none; markers carry the deck's rule ids, e.g. `ANT.16_i_ANT.2`, `M1.4`; no density value). Magic takes the tech file as `deck`: `antenna` is `antennacheck` after `extract do local; extract all` (rule `antenna.<plane>`, boxes of the net's gate and wires), `density` is `cif list cover` per tile with the kit's `magic_density` (rule `MET1.density.min|max`, the window's value in the message; a layout smaller than a window is one window).
+
+Sources, in order: the primary rules' `connect`s (Magic `connect`/`contact` sections, or KLayout `connect()` calls in a primary KLayout deck), then, only if those yield nothing, the `("lvs","klayout")` deck. Same-layer merges, global and label connects are skipped. A Magic row names its cut directly (`pc poly locali`: `poly -contact- li`). A KLayout `connect(a, b)` chain (IHP) has no explicit cut: a layer that maps to a cut role is a node, and its neighbours split into lower (rank below the highest) and upper conductors, giving `metal1 via1 metal2` at the line of the lower link. Chains: SKY130 `poly/ndiff/pdiff/ntap/ptap -contact- li -via0- metal1 -via1- ... -via4- metal5` (Magic `contact`, `mcon` is `via0`); gf180mcuD `poly/ndiff/pdiff/ntap/ptap -contact- metal1 -via1- ... -via4- metal5` (Magic); IHP sg13g2 `... -contact- metal1 -via1- ... -via6- metal7` (KLayout DRC deck `connect`s).
+
+### Rule ids with several statements
+
+A rule id may label several statements (SKY130 `diff/tap.19` is a spacing, 760 nm at :4098, and an enclosure, 330 nm at :4110). Each statement is its own check with the same `id`; a query never looks up by id. Every check is a candidate, the operand and kind match picks which apply, and among the applicable ones the largest (strictest) value answers, the first in file order winning ties, with all applicable ones in `candidates`. The same holds for two spacing statements under one id. Selecting a statement by its operand (rla's `where="allnwell"`) is picking the check whose operands include that layer.
+
 ## Package manifest
 
 Each UTF-8 JSON file in `python/layoutrack/pdks/` describes one installation. Deck and layer-source paths are relative to the selected PDK directory.
@@ -91,6 +108,8 @@ Each UTF-8 JSON file in `python/layoutrack/pdks/` describes one installation. De
 |---|---|
 | `name`, `aliases`, `grid_nm` | Canonical name, list of accepted names, manufacturing grid in nm |
 | `probes` | Ordered path templates using `{root}` and `{name}` |
+| `env_probes` | Optional. Marks a kit that is a platform directory: path templates whose `{VAR}` environment variables must all be set, tried when `root` is not given. `probes` then expands `{root}` from the argument only |
+| `dbu_nm`, `optional` | Optional. Database unit of the layouts a KLayout deck runs on, replacing the reader's 1 nm for `Ndbu` terms; files outside the kit directory, by name, as lists of globs |
 | `default_probes` | Optional probes checked before `probes` when neither an argument nor the environment specifies a root |
 | `decks` | Nested object mapping stage to tool to path. A runner entry can identify a PDK-provided script |
 | `rules_sources` | Reader alternatives in preference order, each a three-item list of dialect, path and Magic rc path or JSON `null` |
@@ -101,6 +120,16 @@ Each UTF-8 JSON file in `python/layoutrack/pdks/` describes one installation. De
 | `rule_aliases` | Cross-deck correspondences. Each row keeps the Magic ID, KLayout ID and its evidence |
 
 The installed IHP checkout is at revision `e73adb40`. Its KLayout DRC entry point reads rule definitions from included files and values from the default JSON. Answers identify the included rule file and line. If the reader cannot produce any checks for that entry point, the next alternative is `libs.ref/sg13g2_stdcell/lef/sg13g2_tech.lef`, which describes routing and cuts. The final alternative, `sg13g2_tech_default.json`, contains named values without typed layer operands. A typed query requires a check that states its kind and operands.
+
+## ASAP7 (KLayout DRC and LEF only)
+
+The open ASAP7 kit has no Magic tech file, no Netgen setup and no open LVS deck (its sign-off decks are Calibre and are not in the ORFS platform), so `asap7` offers `("drc", "klayout")` and the technology LEF. `Pdk.rules()` is the platform's KLayout macro `drc/asap7.lydrc` (laurentc2's port of the reference manual's rules, BSD-2), with `lef/asap7_tech_1x_201209.lef` as the fallback source. Layers come from `KLayout/asap7.lyp`, whose names (`19 / 0 M1 drawing`) are read as `M1`, `M1.pin`, and the roles from the LEF order: `metal1`..`metal9`, `via1`..`via8` (V1..V8), `contact` (V0, M1 down to LISD/LIG) and, from the manifest, `diff` (ACTIVE), `poly` (GATE), `nwell`, `nimplant` (NSELECT), `pimplant` (PSELECT). The LEF's tenth routing layer (`Pad`) and `V9` are outside the role vocabulary and have none. FIN, GCUT, SDT, LIG, LISD and the vt layers are reachable by name with `layer()`.
+
+Units: the ORFS GDS files are drawn at 1x (M1 is 18 nm wide, 72 database units) with a database unit of 0.25 nm (`KLayout/asap7.lyt`, the GDS UNITS record), and the "1x" LEF has `DATABASE MICRONS 1000`. The deck states nanometres (`18.nm`) and `1.dbu` terms, so rule values are true nm and `dbu_nm` is 0.25 (the manifest). `grid_nm` is 1, the LEF `MANUFACTURINGGRID`; the DRM gives rules on a 0.5 nm basis (13.5 nm) but states no layout grid. A 4x-scaled asap7 GDS (the older release) would not be checked by this deck.
+
+Rule rows the deck states for one direction (`WELL.W.1` horizontal, `WELL.W.2` vertical, `GATE.W.2`...) are `with_angle` filters on a width or spacing; `rules().table()` gives their number (108, 54, 40) and `query().width("nwell")` returns `None`, since neither direction is the width. Rows built from a derived layer (`FIN.S.1` and `GATE.S.1`, exact pitches; the M1 spacing rules selected by edge length) have no single value and read `None`. The deck's own typos are kept: ids such as `LIG.LISD.S.6LIG.LISD.S.6 : Min. spacing...` (a missing comma joins id and message), a rule named `"  "` (`M1.S.2`) and `V0.S.1`, `V1.S.1`, `V2.S.1` used twice; KLayout names the categories the same way.
+
+The KLayout writer writes 33 of the deck's checks (30 rule ids); the rest are `unsupported` rows (`with_angle` filters, derived layers, `interacting` selectors, selection by edge length). On the four standard-cell libraries (`gds/`, wrapped under one top cell) the original deck flags 68 markers each, all on rules the translation does not write; on the rules it does write both decks flag nothing, and on a layout with a 10 nm M1 and two V0 12 nm apart both flag the same `M1.W.1` and `V0.S.1` boxes (`python/test_asap7.py`). Writing the deck's `enclosing(..., one_side_allowed)` as plain `enclosing` flagged 1,684 `V0.LISD.EN.3` markers that the original does not: the writer now keeps the `rect_filter` option, and no longer adds Magic's "inner shape outside the outer one" line for a source whose `outside` is `ignored` (KLayout's own `enclosing`).
 
 ## Installed-PDK coverage
 
