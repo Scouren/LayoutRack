@@ -71,13 +71,12 @@ class Kit(unittest.TestCase):
     def test_read_rows_are_only_the_formless_constructs(self):
         _, report = lr.read_file("klayout", PDK.rules_source[1], layer_names=PDK.layer_names())
         self.assertFalse([e for e in report if e.code == "unknown_construct"], report.errors)
-        # `corners` (the "may not bend" rows) and `extended_out` (ACTIVE.S.2A) select corners or
-        # an area along edges: no canonical form. Each is one row for the call, one for its rule.
+        # `corners` (the "may not bend" rows) select the corners of polygons by an angle range: no
+        # canonical form. Each is one row for the call, one for its rule.
         calls = [e for e in report.errors if "is not read" not in e.message]
-        self.assertTrue(all(re.search(r"'(corners|extended_out)'", e.message) for e in calls), calls)
+        self.assertTrue(all(re.search(r"'corners'", e.message) for e in calls), calls)
         ids = {re.search(r"rule '([^']+)'", e.message)[1] for e in report.errors if "is not read" in e.message}
-        self.assertEqual(ids, {"FIN.AUX.1", "GATE.AUX.1", "ACTIVE.S.2A",
-                               "M4.AUX.3", "M5.AUX.3", "M6.AUX.3", "M7.AUX.3"})
+        self.assertEqual(ids, {"FIN.AUX.1", "GATE.AUX.1", "M4.AUX.3", "M5.AUX.3", "M6.AUX.3", "M7.AUX.3"})
 
     def test_table_values_are_limits_not_angles(self):
         t = self.table

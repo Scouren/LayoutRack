@@ -129,7 +129,23 @@ Units: the ORFS GDS files are drawn at 1x (M1 is 18 nm wide, 72 database units) 
 
 Rule rows the deck states for one direction (`WELL.W.1` horizontal, `WELL.W.2` vertical, `GATE.W.2`...) are `with_angle` filters on a width or spacing; `rules().table()` gives their number (108, 54, 40) and `query().width("nwell")` returns `None`, since neither direction is the width. Rows built from a derived layer (`FIN.S.1` and `GATE.S.1`, exact pitches; the M1 spacing rules selected by edge length) have no single value and read `None`. The deck's own typos are kept: ids such as `LIG.LISD.S.6LIG.LISD.S.6 : Min. spacing...` (a missing comma joins id and message), a rule named `"  "` (`M1.S.2`) and `V0.S.1`, `V1.S.1`, `V2.S.1` used twice; KLayout names the categories the same way.
 
-The KLayout writer writes 33 of the deck's checks (30 rule ids); the rest are `unsupported` rows (`with_angle` filters, derived layers, `interacting` selectors, selection by edge length). On the four standard-cell libraries (`gds/`, wrapped under one top cell) the original deck flags 68 markers each, all on rules the translation does not write; on the rules it does write both decks flag nothing, and on a layout with a 10 nm M1 and two V0 12 nm apart both flag the same `M1.W.1` and `V0.S.1` boxes (`python/test_asap7.py`). Writing the deck's `enclosing(..., one_side_allowed)` as plain `enclosing` flagged 1,684 `V0.LISD.EN.3` markers that the original does not: the writer now keeps the `rect_filter` option, and no longer adds Magic's "inner shape outside the outer one" line for a source whose `outside` is `ignored` (KLayout's own `enclosing`).
+The KLayout writer writes 34 of the deck's checks (34 rule ids); the rest are `unsupported` rows (`with_angle` filters, derived layers, `interacting` selectors, selection by edge length). On the four standard-cell libraries (`gds/`, wrapped under one top cell) the original deck flags 68 markers each, all on rules the translation does not write; on the rules it does write both decks flag nothing, and on a layout with a 10 nm M1 and two V0 12 nm apart both flag the same `M1.W.1` and `V0.S.1` boxes (`python/test_asap7.py`). Writing the deck's `enclosing(..., one_side_allowed)` as plain `enclosing` flagged 1,684 `V0.LISD.EN.3` markers that the original does not: the writer now keeps the `rect_filter` option, and no longer adds Magic's "inner shape outside the outer one" line for a source whose `outside` is `ignored` (KLayout's own `enclosing`).
+
+## PEX values: Magic extract and ITF
+
+`layoutrack.pex` reads and rewrites the numbers of a Magic tech file's `extract` section and maps them to and from an ITF stack. It carries values only: it does not derive capacitance from a stack (that needs a field solver) and reads no xRC file.
+
+| Function | Result |
+|---|---|
+| `read_magic(text)` | One `Row(kind, words, nums, line, variants)` per statement that ends in numbers, with its line and the `variants` selector in force |
+| `write_magic(text, rows)` | `text` with each row's numbers written back to its line. A number that did not change keeps its spelling; a row whose line moved raises `ValueError` |
+| `to_itf(rows, technology=)` | ITF text of the default variant `()`: a `CONDUCTOR` per `height` row (`THICKNESS` in um, `RPSQ` in ohm/sq from the `resist` row of the same types), a `VIA` per `contact` row (`RPV` in ohm) |
+| `read_itf(text)` | The `CONDUCTOR` and `VIA` blocks of an ITF as dicts; other blocks and keys are skipped |
+| `from_itf(rows, itf)` | The rows with the thickness, sheet resistance and contact resistance the ITF states |
+
+The capacitance rows (`defaultareacap`, `defaultoverlap`, `defaultsidewall`, `defaultperimeter`, `defaultsideoverlap`) and `planeorder`, `lambda`, `step` have no ITF form and pass through unchanged. Magic states `height` as an elevation and a thickness; an ITF has no elevation (it is the sum of the dielectrics below), so `from_itf` changes only the thickness. On sky130A the 506 numeric rows round-trip to the same file byte for byte, and a file written with `RPSQ=0.5` for metal1 and metal2 makes Magic's extraction (`runs.job("magic", "pex", ...)`) report 500 mohm/sq in its `resistclasses` where it reported 125, with every other class unchanged (`python/test_pex.py`). Reading an xRC rule file is not done.
+
+`runs.job("magic", "pex", tech, layout=, top=, workdir=, extra={"conly": True})` extracts with resistance and coupling capacitance, or with capacitance to ground only; `layoutrack.extract.caps(netlist_text)` counts and sums the capacitors, to ground and between nets (Magic's unlabelled `w_<x>_<y>#` substrate counts as ground). Two 20 um met1 wires 140 nm apart: 3 capacitors, 8.7 fF in total with coupling (one between the wires, 2.26 fF); ground only, 2 capacitors of 1.74 fF.
 
 ## Installed-PDK coverage
 

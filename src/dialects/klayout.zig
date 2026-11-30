@@ -514,7 +514,10 @@ const Ctx = struct {
                 const a = c.lv(ins[0]);
                 const sel = "({f}.overlapping({f}) | {f}.interacting({f}.edges & {f}.edges))";
                 if (flag(g, id, .negate)) try w.print("{f} - ", .{a});
-                try w.print(sel, .{ a, c.lv(ins[1]), a, a, c.lv(ins[1]) });
+                // Edges select against polygons directly (`overlapping` needs the same kind).
+                if (c.isEdges(ins[0], 0)) {
+                    try w.print("{f}.interacting({f})", .{ a, c.lv(ins[1]) });
+                } else try w.print(sel, .{ a, c.lv(ins[1]), a, a, c.lv(ins[1]) });
             },
             else => unreachable, // nodeWhy refused it
         }
@@ -532,7 +535,11 @@ const Ctx = struct {
     }
 
     fn space1(c: *Ctx, chk: ir.Check) Error!void {
-        try c.selfSpace(chk, c.lv(c.g.inputsOf(chk.expr)[0]));
+        const in = c.g.inputsOf(chk.expr)[0];
+        // An edge layer takes the metric alone: KLayout refuses shielding and corner words there.
+        if (c.isEdges(in, 0)) try c.out(chk, "{f}.space({f}, {s})", .{
+            c.lv(in), c.len(chk.expr, .value), try c.metric(chk),
+        }) else try c.selfSpace(chk, c.lv(in));
         try c.axisRow(chk, .conservative, "");
     }
 
@@ -914,6 +921,21 @@ const Ctx = struct {
             id = c.layer_expr.get(c.g.opt(id, .what).?.name).?;
         }
         return id;
+    }
+
+    /// Is `id` a layer of edges, not polygons?
+    // tidy: allow-fn(recursion) depth bound: Graph.depth_max, asserted on entry
+    fn isEdges(c: *Ctx, id: NodeId, depth: u32) bool {
+        assert(depth < ir.Graph.depth_max);
+        const r = c.resolve(id);
+        return switch (c.g.opOf(r)) {
+            .edges, .extended, .edge_filter, .inside_part, .outside_part => true,
+            .coincident, .first, .second => true,
+            .@"and", .@"or", .not, .xor, .interacting, .inside, .outside, .covering => {
+                return c.isEdges(c.g.inputsOf(r)[0], depth + 1);
+            },
+            else => false,
+        };
     }
 
     /// Does `id`'s tree contain `op`?
