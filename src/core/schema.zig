@@ -172,12 +172,20 @@ pub const Op = enum(u8) {
     /// Every net that has shapes of the input layer (a pad) has a clamp: a device named `device`
     /// with one channel end on the net and the other on a net of `net_kind`.
     esd_path,
+    /// A signal net that drives gates is driven from a supply above the gate rating of a device it
+    /// drives (the highest power net on the other channel end of its drivers), and none of its
+    /// drivers is a `device` (a level shifter).
+    domain_crossing,
     /// Every net reaches a net of `net_kind` through device channels.
     path_to,
     /// Antenna ratio: on every net, the area of the second input (a metal) over the area of the
     /// first (the gates on the net) must not exceed `value`; a net with `diode` area `a` may
     /// reach `value + diode_credit * a` (um2). Nets are the connections of the rule set.
     antenna,
+    /// Windows of `window` side, `step` apart, anchored at the lower left of the layout's extent
+    /// and wholly inside it (`step` divides `window`), where the input's area over the window's
+    /// compares to `value` (basis points: 2000 is 20%) by `cmp`; the markers are the windows.
+    density,
     /// A net that is in two supply classes at once (power with ground, or two power voltages).
     supply_short,
     /// A device with a gate or channel net above its `device_rating`.
@@ -211,6 +219,7 @@ pub fn info(op: Op) OpInfo {
         .width, .off_grid, .max_width, .rect_only => check(1, 1, .length),
         .overlap => check(1, 2, .length),
         .antenna => check(2, 2, .int),
+        .density => check(1, 1, .int),
         .space => check(1, 2, .length),
         .enclose, .extend, .edge_rule => check(2, 2, .length),
         .area => check(1, 1, .area),
@@ -231,6 +240,7 @@ pub fn info(op: Op) OpInfo {
         .named => .{ .inputs_min = 0, .inputs_max = 0, .positional = &.{.what} },
         .named_value => check(1, 1, .name),
         .label_short, .label_open, .label_off_shape, .floating_gate => erc(0),
+        .domain_crossing => erc(0),
         .bulk, .path_to, .supply_short, .overvoltage => erc(0),
         .floating, .esd_path => erc(1),
         .floating_well, .well_tie, .soft_connect, .tap_distance => erc(2),
@@ -357,6 +367,9 @@ pub const Key = enum(u8) {
     /// um2 of diode.
     diode,
     diode_credit,
+    /// `density`: the side and the step of the windows.
+    window,
+    step,
     /// `grow_min`, `bridge`: the grid the result's box sides are moved out to; unset: none.
     grid,
     /// `grow_min`, `bridge`: the unit of the integer arithmetic (Magic's layout grid).
@@ -507,6 +520,7 @@ pub fn keyType(op: Op, key: Key) ValueType {
         .min_projection, .max_projection => .length,
         .wide_width_max, .eol_width, .eol_within => .length,
         .grid, .unit, .inward, .outward, .at_start, .at_end => .length,
+        .window, .step => .length,
         .diode => .name,
         .diode_credit => .int,
         .same_net, .ports, .pin_labels => .flag,
@@ -533,6 +547,7 @@ pub fn required(op: Op) []const Key {
         .tap_distance, .antenna => &.{.value},
         .named_value, .open, .close, .snap, .to_region, .with_area => &.{.value},
         .with_holes, .with_angle, .edge_filter => &.{ .value, .cmp },
+        .density => &.{ .value, .cmp, .window, .step },
         else => &.{},
     };
 }
@@ -596,7 +611,7 @@ pub fn words(key: Key) []const []const u8 {
 
 /// ERC checks of PLAN 4.4 that a later phase (7b) reads and writes: a reader that meets one
 /// makes an `unsupported` row naming that phase.
-pub const erc_later = [_][]const u8{"domain_crossing"};
+pub const erc_later = [_][]const u8{};
 
 /// What a net class says of a net (`ir.NetClass`).
 pub const NetKind = enum { power, ground, signal };
@@ -688,7 +703,7 @@ fn optional(comptime op: Op) []const Key {
             .corner_distance, .four_way, .plane,
         }),
         .@"opaque" => &.{ .file, .line, .cells, .dx, .dy },
-        .label_short, .label_open, .label_off_shape, .floating_gate => &erc_keys,
+        .label_short, .label_open, .label_off_shape, .floating_gate, .domain_crossing => &erc_keys,
         .bulk, .path_to, .supply_short, .overvoltage, .esd_path => &erc_keys,
         .floating, .floating_well, .well_tie, .soft_connect => &erc_keys,
         else => &.{},

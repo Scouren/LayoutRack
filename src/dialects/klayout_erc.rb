@@ -195,6 +195,28 @@ lr_t_esd_path = lambda do |cat, o, ls, a, b|
   end
 end
 
+lr_t_domain_crossing = lambda do |cat, o, ls, a, b|
+  # A signal net that drives gates is flagged when the supply of the devices that drive it (the
+  # highest power net on their other channel end) is above the gate rating of a device it drives,
+  # unless a driver is a device named `device` (a level shifter).
+  lr_nl.each_circuit do |c|
+    devices = c.each_device.to_a
+    ends = lambda { |d| %w[S D].map { |t| lr_term_net.call(d, t) }.compact }
+    c.each_net do |n|
+      next unless lr_kinds.call(n).empty?
+      id = n.cluster_id
+      gates = devices.select { |d| (g = lr_term_net.call(d, "G")) && g.cluster_id == id }
+      drivers = devices.select { |d| ends.call(d).any? { |x| x.cluster_id == id } }
+      next if gates.empty? || drivers.empty?
+      next if o["device"] && drivers.any? { |d| d.device_class.name.casecmp?(o["device"]) }
+      vd = drivers.flat_map { |d| ends.call(d).reject { |x| x.cluster_id == id }.map { |x| lr_volt.call(x) } }.compact.max
+      next if vd.nil?
+      bad = gates.any? { |d| (r = lr_ratings[d.device_class.name.downcase]) && r[0] && vd > r[0] }
+      lr_mark_net.call(cat, c, n, ls) if bad
+    end
+  end
+end
+
 lr_t_path_to = lambda do |cat, o, ls, a, b|
   # Nets joined by a channel (mos S-D, resistor A-B) form a group, supply nets not joining any.
   # A net with a channel terminal must have a group that touches a supply of kind net_kind

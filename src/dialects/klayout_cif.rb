@@ -145,33 +145,80 @@ def lr_expand(w, space, a, limit)
   lr_snap([r[0] - dx, r[1] - dy, r[2] + dx, r[3] + dy], limit)
 end
 
-# `bridge s w`: between two tiles at an outside corner of each other, `s` apart at most and
-# overlapping by less than `w`, Magic fills the box GetExpandedAreaGrid gives. The layer is kept.
-# Tiles that touch or overlap, and the bridge between overlapping corners (cifBridgeFunc2),
-# are not written.
+# The plane Magic's bridge looks at: the solid tiles of the layer and the space tiles around them
+# (horizontal strips, `lr_strips`), inside a frame wider than the reach of the operation.
+def lr_plane(layer, unit, reach)
+  solid = lr_tiles(layer, unit)
+  return [solid, []] if solid.empty?
+  bb = solid.reduce { |a, t| [[a[0], t[0]].min, [a[1], t[1]].min, [a[2], t[2]].max, [a[3], t[3]].max] }
+  m = 2 * reach
+  k = unit / dbu
+  frame = RBA::Region::new(RBA::Box::new(((bb[0] - m) * k).round, ((bb[1] - m) * k).round,
+                                         ((bb[2] + m) * k).round, ((bb[3] + m) * k).round))
+  space = []
+  (frame - lr_region(solid, unit)).merged.each do |p|
+    lr_strips(p).each { |t| space << t.map { |v| (v / k).round } }
+  end
+  [solid, space]
+end
+
+# Magic's bridge (cifBridgeFunc1 over the solid tiles, cifBridgeFunc2 over the space tiles): at an
+# outside corner of a tile (NE, then SE) whose two neighbours at the corner are of the other
+# kind, another tile of the same kind within reach whose opposite corner is a real corner, and the
+# box GetExpandedAreaGrid gives between the two corners is painted. Corners are tested with the
+# tile found at a point half a unit beyond them.
 def lr_bridge(layer, s, w, grid, unit)
   ss = (s / unit).round
   ww = (w / unit).round
   limit = (grid / unit).round
-  tiles = lr_tiles(layer, unit)
-  out = tiles.dup
-  hit = lambda do |box, t|
-    tiles.select { |x| !x.equal?(t) && x[0] < box[2] && x[2] > box[0] && x[1] < box[3] && x[3] > box[1] }
-         .sort_by { |x| [-x[3], x[0]] }
+  solid, space = lr_plane(layer, unit, ss + ww)
+  out = solid.dup
+  # the kind of the tile at (x2 / 2, y2 / 2): points are doubled so a half unit is an integer
+  kind = lambda do |x2, y2|
+    solid.any? { |t| 2 * t[0] < x2 && x2 < 2 * t[2] && 2 * t[1] < y2 && y2 < 2 * t[3] } ? :solid : :space
   end
-  tiles.each do |t|
-    ne = [t[2] - ww, t[3] - ww, t[2] + ss, t[3] + ss]
-    x = hit.call(ne, t).find { |q| q[0] > ne[0] && q[1] > ne[1] }
-    if x
-      b = lr_expand(ww, false, [t[2], t[3], x[0], x[1]], limit)
-      out << b if b
-    end
-    se = [t[2] - ww, t[1] - ss, t[2] + ss, t[1] + ww]
-    x = hit.call(se, t).find { |q| q[0] > se[0] && q[3] < se[3] }
-    if x
-      b = lr_expand(ww, false, [t[2], x[3], x[0], t[1]], limit)
-      out << b if b
+  pass = lambda do |tiles, same, other, near, far, space_pass|
+    tiles.each do |t|
+      # NE outside corner: the tile right of the top and the tile above the right end are `other`
+      if kind.call(2 * t[2] + 1, 2 * t[3] - 1) == other && kind.call(2 * t[2] - 1, 2 * t[3] + 1) == other
+        box = [t[2] - near, t[3] - near, t[2] + far, t[3] + far]
+        c = tiles.select { |x| !x.equal?(t) && x[0] < box[2] && x[2] > box[0] && x[1] < box[3] && x[3] > box[1] &&
+                               x[0] > box[0] && x[1] > box[1] && kind.call(2 * x[0] + 1, 2 * x[1] - 1) == other }
+                 .min_by { |x| [-x[3], x[0]] }
+        if c
+          b = lr_expand(ww, space_pass, [t[2], t[3], c[0], c[1]], limit)
+          out << b if b
+        end
+      end
+      # SE outside corner
+      if kind.call(2 * t[2] + 1, 2 * t[1] + 1) == other && kind.call(2 * t[2] - 1, 2 * t[1] - 1) == other
+        box = [t[2] - near, t[1] - far, t[2] + far, t[1] + near]
+        c = tiles.select { |x| !x.equal?(t) && x[0] < box[2] && x[2] > box[0] && x[1] < box[3] && x[3] > box[1] &&
+                               x[0] > box[0] && x[3] < box[3] &&
+                               kind.call(2 * x[0] + 1, 2 * x[3] + 1) == other &&
+                               kind.call(2 * x[0] - 1, 2 * x[3] - 1) == other }
+                 .min_by { |x| [-x[3], x[0]] }
+        if c
+          b = lr_expand(ww, space_pass, [t[2], c[3], c[0], t[1]], limit)
+          out << b if b
+        end
+      end
     end
   end
+  pass.call(solid, :solid, :space, ww, ss, false)
+  pass.call(space, :space, :solid, ss, ww, true)
   DRC::DRCLayer::new(self, lr_region(out, unit))
+end
+
+# `density`: the windows of `w` um, `step` apart, anchored at the lower left of the bounding box
+# of `layer` and wholly inside it, whose density of `layer` is in lo..hi (both ends included). KLayout's
+# tiles are `step` cells with the window centred on each, so the origin moves by (w - step) / 2.
+def lr_density(layer, w, step, lo, hi)
+  bb = layer.bbox
+  nx = ((bb.width - w) / step + 1e-9).floor + 1
+  ny = ((bb.height - w) / step + 1e-9).floor + 1
+  return polygon_layer if nx < 1 || ny < 1
+  o = (w - step) / 2.0
+  layer.with_density(lo..hi, tile_size(w.um), tile_step(step.um),
+                     tile_origin((bb.left + o).um, (bb.bottom + o).um), tile_count(nx, ny))
 end

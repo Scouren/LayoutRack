@@ -37,6 +37,8 @@ def m1(*boxes):
 
 # ---- the probes: name -> op lines on the types listed first ----
 PROBES = {
+    "bridge_overlap": {"b380_380": ("m1", ["bridge 380 380"]), "b700_600": ("m1", ["bridge 700 600"]),
+                       "b270_270": ("m1", ["bridge 270 270"]), "b380_200": ("m1", ["bridge 380 200"])},
     "hints": {"hint": ("", ["mask-hints HVI"]), "hint_or": ("m1", ["mask-hints HVI"])},
     "bridge_sweep": {"b380_380": ("m1", ["bridge 380 380"]), "b380_200": ("m1", ["bridge 380 200"]), "b380_600": ("m1", ["bridge 380 600"]), "b700_600": ("m1", ["bridge 700 600"]), "b270_270": ("m1", ["bridge 270 270"])},
     "grow_min_840": {"gm840": ("m1", ["grow-min 840"]), "gm1270": ("m1", ["grow-min 1270"]), "gm410": ("m1", ["grow-min 410"])},
@@ -74,7 +76,17 @@ for _g in (100, 200, 300, 370):
     for _o in (0, 50, 100, 150, 200, 250, 300, 350, 370):
         BR[f"g{_g}o{_o}"] = facing(_g, _o)
 
+OV = {}
+for _ox, _oy in ((50, 50), (100, 100), (200, 200), (100, 300), (300, 100), (370, 370), (380, 380), (450, 450),
+                  (150, 350), (590, 590), (0, 0)):
+    OV[f"c{_ox}_{_oy}"] = m1((0, 0, 500, 500), (500 - _ox, 500 - _oy, 1000 - _ox, 1000 - _oy))
+# an L and a box at its inside corner, a T, a chain of three overlapping boxes
+OV["L_box"] = m1((0, 0, 1000, 300), (0, 0, 300, 1000), (900, 900, 1400, 1400))
+OV["T_box"] = m1((0, 0, 1500, 300), (600, 0, 900, 1000), (1000, 900, 1500, 1400))
+OV["chain"] = m1((0, 0, 500, 500), (400, 400, 900, 900), (800, 800, 1300, 1300))
+
 CASES = {
+    "bridge_overlap": OV,
     "hints": {
         "hvi_box": [("hvi", R(0, 0, 1000, 1000))],
         "hvi_poly": [("hvi", [(0, 0), (1000, 0), (1000, 500), (500, 500), (500, 1000), (0, 1000)])],

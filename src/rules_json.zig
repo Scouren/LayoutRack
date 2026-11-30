@@ -898,7 +898,7 @@ test "malformed documents are rows, not crashes" {
     try std.testing.expectEqual(@as(usize, 3), report.entries.items.len);
 }
 
-test "ERC checks and net facts round-trip; later checks are unsupported rows" {
+test "ERC checks and net facts round-trip" {
     var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();
@@ -915,8 +915,7 @@ test "ERC checks and net facts round-trip; later checks are unsupported rows" {
         "\"device_ratings\":[{\"spice_name\":\"nfet\",\"v_gate_max\":\"1.8\",\"v_ds_max\":null}]}";
     var report: ir.Report = .init(arena);
     const r = (try parse(arena, doc, &report)).?;
-    try std.testing.expectEqual(@as(usize, 1), report.entries.items.len);
-    try std.testing.expectEqual(schema.Code.unsupported, report.entries.items[0].code);
+    try std.testing.expectEqual(@as(usize, 0), report.entries.items.len);
     try std.testing.expectEqual(@as(usize, 3), r.checks.items.len);
     try std.testing.expectEqual(@as(usize, 2), r.net_classes.items.len);
     try std.testing.expectEqual(schema.NetKind.power, r.net_classes.items[0].kind);

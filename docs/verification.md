@@ -1120,10 +1120,13 @@ itself) once and the twin not at all, as KLayout does.
 fixture puts a met1 pad on the drain of the lone nMOS: flagged (with `path_to`) when the nMOS's source floats, clean
 when it is tied to VGND. Not written for SVRF (below).
 
-`domain_crossing` is not written: it needs the driving and the receiving supply of a net, which the net classes do
-not say (a gate net is driven by the devices on it, whose supply is a source net two hops away), and a PDK's
-level-shifter cells, which no manifest lists; a reader that meets it makes an `unsupported` row naming phase 7b
-(`schema.erc_later`). Antenna is section 19. Calibre PERC and SVRF ERC statements are not read or written: SVRF
+`domain_crossing(device)`: a signal net that drives gates is flagged when the supply of the devices driving it (the
+highest power net on the other channel end of those devices) is above the gate rating of a device it drives
+(`device_ratings`), and none of its drivers is a `device` (a level shifter; a PDK's own level-shifter cells are
+not in the manifests, so the name is a parameter). This is narrower than "another supply domain": a driver
+below the rating of the gates it drives is not a crossing. Its fixture runs the inverter from VDD33 and puts a
+1.8 V nMOS gate on its output: flagged (with `overvoltage`, the inverter's own pMOS being over its drain-source
+rating); the twin runs it from VDD18 and is clean. Antenna is section 19. Calibre PERC and SVRF ERC statements are not read or written: SVRF
 has no ERC statement this repository has measured, and PERC rule files are arbitrary Tcl (PLAN section 12,
 decision 5); the only ERC run on Calibre is the `tap_distance` form as a DRC rule.
 
@@ -1183,13 +1186,20 @@ layout unit, then moved out to the grid. The first argument only gates (the resu
 |---|---|---|
 | two 500 × 2000 boxes, gap 100..370 nm, overlap 0..370 nm, five (s, w) pairs, grid 25 nm | 180 | 180 |
 | the same, no grid | 180 | 180 |
-| eighteen cases of gaps, overlaps, corners and L shapes of boxes, three (s, w) pairs | 54 | 51 |
+| eighteen cases of gaps, overlaps, corners and L shapes of boxes, three (s, w) pairs | 54 | 54 |
+| fourteen cases of boxes overlapping at a corner, an L, a T, a chain, at (380, 380), (380, 200), (270, 270) | 42 | 42 |
+| the same at (700, 600) | 14 | 3 |
 
-The three that differ are an L-shaped tile with a corner pair inside it. The overlap case
-(`cifBridgeFunc2`, two tiles that overlap at a corner by less than `w`) is not written: it works on the
-plane's space tiles at the inside corners of two overlapping shapes, which needs Magic's whole tile
-plane (the strips of the space around the shapes). The writer says so in its `approximated` row; the
-case is not measured.
+The bridge now works on Magic's whole tile plane: the solid tiles of the layer and the space tiles around them
+(strips, cut at every vertex, joined when two have the same x range), the corner tests of `cifBridgeFunc1` (over
+solid tiles) and `cifBridgeFunc2` (over space tiles, for two shapes that overlap at a corner by less than the
+width) with the neighbours looked up on that plane. With it the sweeps agree on all 180 + 180 pairs and the
+18 corner, gap and L cases on all 54 pairs (the L case was the three that differed before). For tiles that
+overlap at a corner (`bridge_overlap`: 11 overlaps from 0 to 590 nm, an L with a box, a T, a chain of three; 14
+cases), the results agree on all 42 pairs of the widths (380, 380), (380, 200) and (270, 270), and differ on 11
+of the 14 cases at `bridge 700 600`, the width sky130A's `mvnwell` uses (the facing cases at that width agree, in
+the sweeps). The cause for the overlap cases at 600 nm is not understood; the writer
+says so in its `approximated` row.
 
 **`mask-hints N`.** Magic adds the rectangles stored in the cell property `MASKHINTS_N`. They are
 stored only when `gds read` is told to make hints (`gds maskhints`), for a layer that has a
@@ -1235,11 +1245,34 @@ Calibre's formula `AREA(m)/AREA(g) - credit * AREA(d)` against the same limit fl
 credits 10, 130, 150 and 1000. Cumulative antenna rules (a metal's ratio including the lower metals) are
 written by naming the union as the metal layer in KLayout; the SVRF form needs a named layer.
 
-**Density.** Not written. `with_density` in KLayout takes tiles centred on the bounding box of the layer
-unless `tile_origin` and `tile_count` are given, and with a step smaller than the size the origin is the
-centre of the first tile (`tile_origin(0, 0)`, size 50, step 25 gave tiles at -12.5, 12.5, ...), and a tile
-that sticks out of the layout is measured against its whole area. Calibre's `DENSITY ... WINDOW w STEP s`
-gave one merged marker for the same layer, so the windows could not be compared tile for tile. A canonical
-`density(window, step, range)` needs the grid origin and the edge tiles fixed first (both tools, and
-`INSIDE OF LAYER` on Calibre); that measurement is open. gf180mcuD's `density.drc` is not a windowed check:
-it compares whole-die area ratios in Ruby.
+**Density.** `density(layer)` is a canonical check: `value` (basis points, 2000 is 20%), `cmp` (`lt`, `le`,
+`gt`, `ge`), `window` and `step` (`step` divides `window`, which Calibre requires: `DEN2`). The windows are the
+squares of side `window` at `step`, anchored at the lower left of the layout's extent and wholly inside it; the
+markers are the windows that compare. Written for KLayout (`lr_density` in `klayout_cif.rb`, `with_density`)
+and SVRF (`DENSITY layer cmp value WINDOW w STEP s`), read from SVRF; not read from KLayout (no deck here
+calls `with_density`; gf180mcuD's `density.drc` compares whole-die area ratios in Ruby).
+
+What was measured (`tools/measure/density_fixtures.py`: a layout from (-30, -20) um, 16 windows of 50 um,
+window (0, 0) of exactly 20.0%, (0, 1) of 19.9%, (0, 2) of 20.1%; and a 200 um layout with windows of 50
+and 60 um at steps 20 to 50):
+- Calibre's windows are anchored at the lower left of the bounding box of the layers its DENSITY statements use
+  (a layer that only the layout has does not count; a second statement on a larger layer moves the windows of
+  the first, which the writer does not model), only whole windows are checked, and the flagged region is the union of the flagged windows: the xor against windows
+  computed by hand is empty for 50/50 and 60/20. A STEP that does not divide the WINDOW is an error.
+- Calibre's `<` leaves the 20.0% window out, `<=` flags it; `>` leaves it out.
+- KLayout's `with_density(lo..hi, tile_size, tile_step, tile_origin, tile_count)` closes the range at both
+  ends (a 20.0% window is in `0.0..0.2` and in `0.2..1.0`, and `...` makes no difference), so a strict bound
+  is written as the bound moved by 1e-6 (1e-12 is within KLayout's own tolerance and still flags a window of exactly
+  the bound). Its tile is a step cell with the window centred on it, so the
+  origin is the lower left of the layer's bounding box moved by (window - step) / 2, and the count is
+  floor((box - window) / step) + 1 in each direction; with that, the flagged region equals Calibre's for
+  50/50, 60/20 and 60/50 (the last has a STEP Calibre refuses).
+- The two tools' flagged regions agree on a finer grid too (50/25) in `test_density.py`.
+
+Not covered: a layout with `INSIDE OF LAYER`, hierarchy (the fixtures are one cell), and the BACKUP option.
+
+**Magic's antenna lines.** Not read. `sidewall` is a perimeter times the layer thickness over the gate area, not an
+area ratio: on the sky130A tech, a met1 plate on a 0.063 um2 gate (`antenna m1,m2,m3 sidewall 400 ...`) is
+flagged by `antennacheck` from a side of 18 um and not at 17: the perimeter (about 70 um) times a thickness
+of about 0.36 um over 0.063 um2 is 400, while the area at that point (about 300 um2) over the gate is 4,800. The canonical `antenna` has area only; the `surface`
+lines (contacts and vias) are not measured against Magic's `antennacheck` and `model partial`.

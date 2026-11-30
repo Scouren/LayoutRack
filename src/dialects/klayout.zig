@@ -37,8 +37,8 @@ const Error = write_mod.Error;
 pub const caps: caps_mod.Caps = .{
     .write = .{
         .checks = &.{
-            .width,     .space,   .enclose, .extend, .edge_rule, .area, .angle, .max_width,
-            .rect_only, .overlap, .antenna,
+            .width,     .space,   .enclose, .extend,  .edge_rule, .area, .angle, .max_width,
+            .rect_only, .overlap, .antenna, .density,
         },
         .ops = &.{
             .ref,    .gds,      .gds_any, .extent,   .empty,     .@"and",      .@"or",
@@ -53,9 +53,9 @@ pub const caps: caps_mod.Caps = .{
             .four_way,     .plane,      .dx,              .dy,               .corner,
             .negate,       .grid,       .unit,            .spacing,          .inward,
             .outward,      .at_start,   .at_end,          .exact,            .diode,
-            .diode_credit,
+            .diode_credit, .window,     .step,
         },
-        .stages = &.{ .drc, .antenna },
+        .stages = &.{ .drc, .antenna, .density },
     },
     .reasons = &.{
         .{ .construct = "squares_grid", .why = "KLayout has no operation that cuts contact " ++
@@ -188,7 +188,7 @@ const Ctx = struct {
             \\
         );
         assert(groups.len > 0);
-        for (c.g.ops.items) |op| if (op == .grow_min or op == .bridge) {
+        for (c.g.ops.items) |op| if (op == .grow_min or op == .bridge or op == .density) {
             try c.w.print("\n{s}\n", .{cif_helpers});
             break;
         };
@@ -275,6 +275,7 @@ const Ctx = struct {
             }),
             .max_width => try c.maxWidth(chk),
             .antenna => try c.antenna(chk),
+            .density => try c.density(chk),
             .overlap => try c.out(chk, "{f}.overlap({f}, {f}, {s}, {s})", .{
                 c.lv(ins[0]), c.lv(ins[1]), c.len(e, .value), try c.metric(chk), try c.shield(chk),
             }),
@@ -294,9 +295,9 @@ const Ctx = struct {
                 "grows toward its bordering tile, which is not written (a run-time warning " ++
                 "counts the shapes that are not rectangles)" },
             .{ .op = .bridge, .code = .approximated, .sev = .warning, .why = "bridge is " ++
-                "written as Magic's corner-to-corner fill for rectangles that do not touch " ++
-                "(measured exact); the fill where tiles overlap at a corner, and corners of " ++
-                "shapes that are not rectangles, are not written" },
+                "written as Magic's corner-to-corner fill on its tile plane: measured exact " ++
+                "for boxes apart and L-shaped neighbours; for tiles that overlap at a corner it " ++
+                "agrees for bridge widths up to 380 nm and not at 600 nm (not understood)" },
             .{
                 .op = .boundary,
                 .code = .permissive,
@@ -348,6 +349,10 @@ const Ctx = struct {
             "limit passes) is measured; KLayout's checks are `<`" };
         switch (op) {
             .width, .area, .rect_only, .antenna => {},
+            .density => if (g.opt(e, .cmp) == null) return .{
+                .construct = "density",
+                .reason = "a density with no comparison",
+            },
             .space => if (n == 2) return c.space2Why(e),
             .enclose => {},
             .extend => {
@@ -693,6 +698,36 @@ const Ctx = struct {
         };
         try c.out(chk, "antenna_check({f}, {f}, {d}, [{f}, {d}])", .{
             c.lv(ins[0]), c.lv(ins[1]), ratio, c.lv(diode), credit.int,
+        });
+    }
+
+    /// `lr_density` (klayout_cif.rb): the windows whose density compares to `value` as `cmp` says.
+    /// KLayout's range is closed at both ends and compared with a tolerance, so a strict bound
+    /// moves by 1e-6 (1e-12 still flags a window of exactly the bound; densities differ by 1e-4).
+    fn density(c: *Ctx, chk: ir.Check) Error!void {
+        const g = c.g;
+        const e = chk.expr;
+        assert(g.inputsOf(e).len == 1);
+        const v = g.opt(e, .value).?.int;
+        const whole: u64 = @intCast(@divTrunc(v, 10000));
+        const part: u64 = @intCast(@mod(v, 10000));
+        const cmp = g.str(g.opt(e, .cmp).?.name);
+        const lo: []const u8 = if (std.mem.eql(u8, cmp, "lt") or std.mem.eql(u8, cmp, "le"))
+            "0.0"
+        else
+            try c.arena.print("{d}.{d:0>4}{s}", .{
+                whole,                                             part,
+                if (std.mem.eql(u8, cmp, "gt")) " + 1e-6" else "",
+            });
+        const hi: []const u8 = if (std.mem.eql(u8, cmp, "gt") or std.mem.eql(u8, cmp, "ge"))
+            "1.0"
+        else
+            try c.arena.print("{d}.{d:0>4}{s}", .{
+                whole,                                             part,
+                if (std.mem.eql(u8, cmp, "lt")) " - 1e-6" else "",
+            });
+        try c.out(chk, "lr_density({f}, {f}, {f}, {s}, {s})", .{
+            c.lv(g.inputsOf(e)[0]), c.len(e, .window), c.len(e, .step), lo, hi,
         });
     }
 

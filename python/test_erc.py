@@ -57,6 +57,7 @@ CHECKS = (
     check("supply_short", "supply_short"), check("overvoltage", "overvoltage"),
     check("tap_distance", "tap_distance", "diff", "tap", {"value": "5"}),
     check("esd_path", "esd_path", "met1", {"net_kind": "ground", "device": NFET}),
+    check("domain_crossing", "domain_crossing"),
 )
 
 
@@ -74,7 +75,7 @@ def rules(soft=False, latch=True):
     mos = dict(params={"W": "gate_width", "L": "gate_length"}, cls="mos4")
     devices = (lr.DeviceRule(NFET, "ngate", {"S": "nsd", "G": "poly", "D": "nsd", "B": "psub"}, **mos),
                lr.DeviceRule(PFET, "pgate", {"S": "psd", "G": "poly", "D": "psd", "B": "nwell"}, **mos))
-    checks = CHECKS if latch else tuple(c for c in CHECKS if c.id not in ("tap_distance", "esd_path"))
+    checks = CHECKS if latch else tuple(c for c in CHECKS if c.id not in ("tap_distance", "esd_path", "domain_crossing"))
     return lr.Rules(1.0, layers(), checks, connects, devices, None, (), (), tuple(nets),
                     tuple(pdk.device_ratings()))
 
@@ -158,12 +159,11 @@ class Facts(unittest.TestCase):
         self.assertEqual(back.device_ratings, r.device_ratings)
         self.assertEqual([c.id for c in back.checks if c.stage == "erc"], [c.id for c in CHECKS])
 
-    def test_later_checks_are_unsupported_rows(self):
+    def test_every_erc_check_reads_back(self):
         doc = json.loads(lr.write("rules", rules())[0])
-        doc["checks"] = [{"id": "latch", "stage": "erc", "message": "", "expr": ["domain_crossing"]}]
-        _, report = lr.read("rules", json.dumps(doc))
-        self.assertEqual([(e.code, "7b" in e.message) for e in report], [("unsupported", True)])
-
+        back, report = lr.read("rules", json.dumps(doc))
+        self.assertEqual([c.id for c in back.checks if c.stage == "erc"], [c.id for c in CHECKS])
+        self.assertEqual(list(report), [])
 
 @unittest.skipUnless(HAVE, NEEDS)
 class Fixtures(unittest.TestCase):

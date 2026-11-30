@@ -40,4 +40,6 @@ run grow_min gm400,gm1000 5
 run bridge_sweep b380_380,b380_200,b380_600,b700_600,b270_270 5 diff
 run bridge_sweep b380_380,b380_200,b380_600,b700_600,b270_270 0 diff
 run bridge br380_380,br500_300,br300_500 5 diff
+run bridge_overlap b380_380,b380_200,b270_270 5 diff
+run bridge_overlap b700_600 5 diff   # differs: see docs/verification.md 18
 

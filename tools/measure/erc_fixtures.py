@@ -27,6 +27,7 @@ BASE = dict(
     island=None,          # (label or None) an li1 island away from the cell
     off_label=False,      # a label over no shape
     pass_gate=None,       # None, "floating" or "grounded": a second nMOS beside the cell
+    receiver=False,       # a second nMOS whose gate is on the output net Y (a 1.8 V device)
     pad=False,            # a met1 pad on the drain net of the second nMOS (needs pass_gate)
     far_diff=None,        # x of an n+ diffusion island (nm); the taps are within 1.7 um of the cell
 )
@@ -45,6 +46,9 @@ FAULTS = {
     "path_to": (dict(pass_gate="floating"), {"path_to"}),
     # a pad on the lone nMOS's drain: no clamp when its source floats (the net also has no path)
     "esd_path": (dict(pass_gate="floating", pad=True), {"esd_path", "path_to"}),
+    # the inverter runs from 3.3 V and drives the gate of a 1.8 V nMOS: its own pMOS is over its
+    # drain-source rating too
+    "domain_crossing": (dict(receiver=True, rail_labels=("VDD33",)), {"domain_crossing", "overvoltage"}),
     "tap_distance": (dict(far_diff=9000), {"tap_distance"}),  # 7.3 um from the p-tap; limit 5 um
 }
 TWINS = {
@@ -58,7 +62,8 @@ TWINS = {
     "label_off_shape": dict(),
     "supply_short": dict(rail_labels=("VPWR", "VPWR")),
     "path_to": dict(pass_gate="grounded"),
-    "esd_path": dict(pass_gate="grounded", pad=True),            # the nMOS is a clamp to VGND
+    "esd_path": dict(pass_gate="grounded", pad=True),
+    "domain_crossing": dict(receiver=True, rail_labels=("VDD18",)),            # the nMOS is a clamp to VGND
     "tap_distance": dict(far_diff=3500),                       # 1.8 um from the p-tap
 }
 
@@ -101,6 +106,12 @@ def cell(ly, top, kw):
         shape("li1", 3000, 1000, 3300, 1300)
         if kw["island"]:
             label(kw["island"], 3100, 1100)
+    if kw["receiver"]:                                              # nMOS on 2600..3600, gate to Y
+        shape("diff", 2600, 0, 3600, 420); shape("nsdm", 2500, -100, 3700, 520)
+        shape("poly", 3000, -250, 3150, 1900); shape("poly", 2920, 1650, 3230, 1850)
+        shape("licon1", 2650, 150, 2750, 250); shape("li1", 2650, -300, 2750, 300)   # source to VGND
+        shape("licon1", 3450, 150, 3550, 250); shape("li1", 3450, 100, 3550, 300)    # drain, alone
+        shape("licon1", 3000, 1700, 3100, 1780); shape("li1", 800, 1700, 3200, 1800)  # gate to Y
     if kw["pad"]:                                                   # li1 -> mcon -> met1 on the drain
         shape("mcon", 3860, 150, 3940, 230); shape("met1", 3800, 100, 4000, 300)
     if kw["far_diff"] is not None:

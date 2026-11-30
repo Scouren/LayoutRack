@@ -405,8 +405,8 @@ const Map = struct { layer: i64, datatype: i64, target: i64 };
 
 /// The phase that reads what this phase defers, by keyword.
 const later = std.StaticStringMap([]const u8).initComptime(.{
-    .{ "NET AREA RATIO", "antenna ratios, read with ERC (phase 7)" },
-    .{ "DENSITY", "density, read with the value sources (phase 8)" },
+    .{ "NET AREA RATIO", "an antenna ratio of a form not read" },
+    .{ "DENSITY", "a density of a form not read" },
     .{ "NET AREA", "net-based selection, read with connectivity (phase 6)" },
     .{ "NET", "net-based selection, read with connectivity (phase 6)" },
     .{ "NOT NET", "net-based selection, read with connectivity (phase 6)" },
@@ -850,7 +850,11 @@ pub const Ctx = struct {
             const node = try c.ruleOutput(bt) orelse continue;
             try c.rules.checks.append(c.arena, .{
                 .id = id,
-                .stage = .drc,
+                .stage = switch (c.graph().opOf(node)) {
+                    .antenna => .antenna,
+                    .density => .density,
+                    else => .drc,
+                },
                 .message = message.items,
                 .expr = node,
                 .condition = try c.condsOf(bt[0].guard),
@@ -877,6 +881,12 @@ pub const Ctx = struct {
     // tidy: allow-fn(recursion) depth bound: ir.Graph.depth_max, as `(` groups nest
     fn lowerExpr(c: *Ctx, tokens: []const Token) Allocator.Error!?NodeId {
         assert(tokens.len > 0);
+        if (tokens.len >= 3 and stmts.eqlWord(tokens[0].text, "NET") and
+            stmts.eqlWord(tokens[1].text, "AREA") and stmts.eqlWord(tokens[2].text, "RATIO"))
+        {
+            return c.netAreaRatio(tokens);
+        }
+        if (stmts.eqlWord(tokens[0].text, "DENSITY")) return c.densityRule(tokens);
         const p = try c.parse(tokens) orelse return null;
         if (later.get(p.kw)) |why| {
             try c.row(.info, .deferred, p.kw_tok, "{s}: {s}", .{ p.kw, why });
@@ -895,6 +905,118 @@ pub const Ctx = struct {
         }
         if (keywords.get(p.kw).? == .check) return c.check(p, in);
         return c.layerOp(p, in);
+    }
+
+    /// `NET AREA RATIO m g [d] > R [AREA(m) / AREA(g) [- N * AREA(d)]]`: an antenna check. Other
+    /// formulas (FreePDK45's cumulative ones, `* !AREA(diode)`, ACCUMULATE) are deferred.
+    fn netAreaRatio(c: *Ctx, tokens: []const Token) Allocator.Error!?NodeId {
+        assert(tokens.len >= 3);
+        const g = c.graph();
+        var i: usize = 3;
+        var names: [3]Token = undefined;
+        var n: usize = 0;
+        while (i < tokens.len and tokens[i].kind == .word and n < 3) : (i += 1) {
+            names[n] = tokens[i];
+            n += 1;
+        }
+        const head = n >= 2 and i + 1 < tokens.len and tokens[i].kind == .symbol and
+            std.mem.eql(u8, tokens[i].text, ">") and tokens[i + 1].kind == .number;
+        const ratio = if (head) std.fmt.parseInt(i64, tokens[i + 1].text, 10) catch null else null;
+        var credit: i64 = 0;
+        var ok = ratio != null and c.ratioFormula(tokens[i + 2 ..], names[0..n], &credit);
+        if (ok and n == 2 and credit != 0) ok = false;
+        if (!ok) {
+            try c.row(.info, .deferred, tokens[0], "NET AREA RATIO: only the form `m g [d] > R " ++
+                "[AREA(m) / AREA(g) [- N * AREA(d)]]` with whole numbers is read", .{});
+            return null;
+        }
+        const metal = try c.named(names[0]);
+        const gate = try c.named(names[1]);
+        var opts: std.ArrayList(Opt) = .empty;
+        try opts.append(c.arena, .{ .key = .value, .value = .{ .int = ratio.? } });
+        if (n == 3) {
+            const dn = try g.intern(c.arena, try c.lower(names[2].text));
+            try opts.append(c.arena, .{ .key = .diode, .value = .{ .name = dn } });
+            try opts.append(c.arena, .{ .key = .diode_credit, .value = .{ .int = credit } });
+        }
+        return try g.node(c.arena, .antenna, &.{ gate, metal }, opts.items);
+    }
+
+    /// Whether `t` is `[ AREA ( m ) / AREA ( g ) ]` or, with a diode `d`, `... - N * AREA ( d ) ]`;
+    /// `credit` is N.
+    fn ratioFormula(c: *Ctx, t: []const Token, names: []const Token, credit: *i64) bool {
+        _ = c;
+        assert(names.len >= 2);
+        assert(names.len <= 3);
+        const w = struct {
+            fn is(tok: Token, text: []const u8) bool {
+                return stmts.eqlWord(tok.text, text);
+            }
+        };
+        const area = [_][]const u8{ "AREA", "(", "", ")" };
+        var i: usize = 0;
+        if (t.len < 11 or !w.is(t[0], "[")) return false;
+        i = 1;
+        for ([_]usize{ 0, 1 }) |k| {
+            if (i + 4 > t.len) return false;
+            for (area, 0..) |a, j| {
+                const want = if (a.len == 0) names[k].text else a;
+                if (!w.is(t[i + j], want)) return false;
+            }
+            i += 4;
+            if (k == 0) {
+                if (!w.is(t[i], "/")) return false;
+                i += 1;
+            }
+        }
+        if (i < t.len and w.is(t[i], "-")) {
+            const shape = names.len == 3 and i + 7 <= t.len and t[i + 1].kind == .number;
+            if (!shape or !w.is(t[i + 2], "*")) return false;
+            credit.* = std.fmt.parseInt(i64, t[i + 1].text, 10) catch return false;
+            i += 3;
+            for (area, 0..) |a, j| {
+                const want = if (a.len == 0) names[2].text else a;
+                if (i + j >= t.len or !w.is(t[i + j], want)) return false;
+            }
+            i += 4;
+        }
+        return i + 1 == t.len and w.is(t[i], "]");
+    }
+
+    /// `DENSITY layer < v WINDOW w STEP s` (and `<=`, `>`, `>=`): windows of the layout extent.
+    fn densityRule(c: *Ctx, tokens: []const Token) Allocator.Error!?NodeId {
+        assert(tokens.len > 0);
+        const t = tokens;
+        const ok = t.len == 8 and t[1].kind == .word and t[2].kind == .symbol and
+            t[3].kind == .number and stmts.eqlWord(t[4].text, "WINDOW") and t[5].kind == .number and
+            stmts.eqlWord(t[6].text, "STEP") and t[7].kind == .number;
+        const cmp: ?[]const u8 = if (!ok) null else if (std.mem.eql(u8, t[2].text, "<"))
+            "lt"
+        else if (std.mem.eql(u8, t[2].text, "<="))
+            "le"
+        else if (std.mem.eql(u8, t[2].text, ">"))
+            "gt"
+        else if (std.mem.eql(u8, t[2].text, ">="))
+            "ge"
+        else
+            null;
+        const frac = if (cmp != null) Decimal.parse(t[3].text) else null;
+        const bp = if (frac) |f| f.shift(4).toInt() else null;
+        const win = if (bp != null) Decimal.parse(t[5].text) else null;
+        const step = if (win != null) Decimal.parse(t[7].text) else null;
+        if (step == null) {
+            try c.row(.info, .deferred, t[0], "DENSITY: only `layer cmp value WINDOW w STEP s` " ++
+                "with a density of at most four decimals is read", .{});
+            return null;
+        }
+        const g = c.graph();
+        const layer_node = try c.named(t[1]);
+        return try g.node(c.arena, .density, &.{layer_node}, &.{
+            .{ .key = .value, .value = .{ .int = bp.? } },
+            .{ .key = .cmp, .value = .{ .name = try g.intern(c.arena, cmp.?) } },
+            .{ .key = .window, .value = .{ .len = .{ .um = win.? } } },
+            .{ .key = .step, .value = .{ .len = .{ .um = step.? } } },
+        });
     }
 
     /// `p`'s operands as nodes: a name, a layer number or a `( )` group.
@@ -1711,7 +1833,7 @@ test "a TVF file is left for phase 5b" {
 /// What this dialect reads and writes, and why it leaves out the rest.
 pub const caps: caps_mod.Caps = .{
     .read = .{
-        .checks = &.{ .width, .space, .enclose, .area, .off_grid },
+        .checks = &.{ .width, .space, .enclose, .area, .off_grid, .antenna, .density },
         .ops = &.{
             .ref,    .gds,     .gds_any,  .extent, .empty,      .unsupported, .@"and",
             .@"or",  .not,     .xor,      .size,   .open,       .close,       .interacting,
@@ -1719,16 +1841,17 @@ pub const caps: caps_mod.Caps = .{
             .holes,
         },
         .options = &.{
-            .value,  .cmp,   .metric,         .angled,  .shielded,         .corner_touch,
-            .acute,  .scope, .zero_enclosure, .outside, .touching_illegal, .directional,
-            .negate, .dx,    .dy,             .corner,  .layer,            .datatype,
+            .value,  .cmp,          .metric,         .angled,  .shielded,         .corner_touch,
+            .acute,  .scope,        .zero_enclosure, .outside, .touching_illegal, .directional,
+            .negate, .dx,           .dy,             .corner,  .layer,            .datatype,
+            .diode,  .diode_credit, .window,         .step,
         },
-        .stages = &.{ .drc, .lvs },
+        .stages = &.{ .drc, .lvs, .antenna, .density },
     },
     .write = .{
         .checks = &.{
-            .width,     .space,        .enclose, .area, .off_grid, .angle, .rect_only, .max_width,
-            .edge_rule, .tap_distance, .antenna,
+            .width,     .space,     .enclose,   .area,    .off_grid, .angle,
+            .rect_only, .max_width, .edge_rule, .antenna, .density,  .tap_distance,
         },
         .ops = &.{
             .ref,      .gds,      .gds_any, .extent,     .empty,       .@"and",      .@"or",
@@ -1744,9 +1867,10 @@ pub const caps: caps_mod.Caps = .{
             .absence_ok,      .absence_illegal, .directional,  .negate,
             .dx,              .dy,              .corner,       .bend_illegal,
             .horizon,         .four_way,        .ok_types,     .corner_types,
-            .corner_distance, .diode,           .diode_credit,
+            .corner_distance, .diode,           .diode_credit, .window,
+            .step,
         },
-        .stages = &.{ .drc, .lvs, .antenna },
+        .stages = &.{ .drc, .lvs, .antenna, .density },
     },
     .reasons = &.{
         .{ .construct = "squares_grid", .why = "contact cuts a tool generates itself are not " ++
@@ -2397,10 +2521,12 @@ pub const W = struct {
                 };
             };
         }
-        if (g.opt(e, .cmp)) |v| {
-            const m = g.str(v.name);
-            const lt = std.mem.eql(u8, m, "lt") or std.mem.eql(u8, m, "le");
-            if (!lt) return no("cmp", "only `<` and `<=` are written");
+        if (op != .density) {
+            if (g.opt(e, .cmp)) |v| {
+                const m = g.str(v.name);
+                const lt = std.mem.eql(u8, m, "lt") or std.mem.eql(u8, m, "le");
+                if (!lt) return no("cmp", "only `<` and `<=` are written");
+            }
         }
         if (try c.formWhy(e)) |why| return why;
         if (g.opt(e, .value)) |v| if (v == .len and !v.len.plain() and op != .off_grid) {
@@ -2421,6 +2547,7 @@ pub const W = struct {
             .width, .area, .rect_only, .enclose => {},
             .tap_distance => if (g.inputsOf(e).len != 2) return missing("tap layer"),
             .antenna => return c.antennaWhy(e),
+            .density => return c.densityWhy(e),
             .edge_rule => {
                 if (!flagOf(g, e, .four_way)) return no("edge_rule", "only the four-way form " ++
                     "(edge4way) is measured; Magic's two-way `edge` rules are not");
@@ -2524,6 +2651,7 @@ pub const W = struct {
             .edge_rule => try c.edgeRule(chk),
             // Latch-up: the diffusion outside every tap grown by the distance (square corners).
             .antenna => try c.antenna(chk),
+            .density => try c.density(chk),
             .tap_distance => try w.print("{f} NOT (SIZE {f} BY {f})\n", .{
                 a, Op{ .c = c, .id = g.inputsOf(e)[1] }, g.opt(e, .value).?.len.um,
             }),
@@ -2547,6 +2675,42 @@ pub const W = struct {
             else => return no("antenna", "the diode must be a drawn layer"),
         };
         return null;
+    }
+
+    /// Calibre's DENSITY needs a named layer, a STEP that divides the WINDOW, and a comparison.
+    fn densityWhy(c: *W, e: NodeId) Allocator.Error!?Why {
+        const g = c.g;
+        assert(g.inputsOf(e).len == 1);
+        switch (g.opOf(c.resolve(g.inputsOf(e)[0]))) {
+            .gds, .gds_any => {},
+            else => return no("density", "the layer must be a drawn layer: DENSITY names layers"),
+        }
+        const cmp = g.opt(e, .cmp) orelse return no("density", "a density with no comparison");
+        if (cmpWord(g.str(cmp.name)) == null) return no("density", "unknown cmp");
+        const w = g.opt(e, .window).?.len.um.shift(3).toInt() orelse {
+            return no("density", "the window is not a whole number of nm");
+        };
+        const st = g.opt(e, .step).?.len.um.shift(3).toInt() orelse {
+            return no("density", "the step is not a whole number of nm");
+        };
+        if (st <= 0 or @mod(w, st) != 0) {
+            return no("density", "Calibre's STEP must divide the WINDOW");
+        }
+        return null;
+    }
+
+    /// `DENSITY layer cmp value WINDOW w STEP s`: the windows of the layout's extent, anchored at
+    /// its lower left and wholly inside it (measured, docs/verification.md 19).
+    fn density(c: *W, chk: ir.Check) write_mod.Error!void {
+        const g = c.g;
+        const e = chk.expr;
+        const v = g.opt(e, .value).?.int;
+        const cmp = cmpSym(g.str(g.opt(e, .cmp).?.name));
+        try c.w.print("DENSITY {f} {s} {d}.{d:0>4} WINDOW {f} STEP {f}\n", .{
+            Op{ .c = c, .id = g.inputsOf(e)[0] },    cmp,
+            @as(u64, @intCast(@divTrunc(v, 10000))), @as(u64, @intCast(@mod(v, 10000))),
+            g.opt(e, .window).?.len.um,              g.opt(e, .step).?.len.um,
+        });
     }
 
     /// `NET AREA RATIO metal gate [diode] > ratio [AREA(metal) / AREA(gate) - credit *

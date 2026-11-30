@@ -75,6 +75,15 @@ class Plan(unittest.TestCase):
         _, report = lr.write("svrf", r, stages=("antenna",))
         self.assertEqual([e.code for e in report.errors], ["unsupported"])
 
+    def test_svrf_net_area_ratio_reads_back(self):
+        svrf, _ = lr.write("svrf", rules(), stages=("antenna",))
+        back, report = lr.read("svrf", svrf)
+        got = {c.id: (c.stage, c.expr) for c in back.checks}
+        self.assertEqual(got["plain"][0], "antenna")
+        self.assertEqual(got["plain"][1][1:3], ["g", "m"])
+        self.assertEqual(got["d150"][1][3], {"value": 100, "diode": "d", "diode_credit": 150})
+        self.assertEqual(len([c for c in back.connects if c.via]), 2)
+
     def test_klayout_antenna_check_reads_back(self):
         text, _ = lr.write("klayout", rules(), stages=("antenna",))
         with tempfile.TemporaryDirectory() as d:
