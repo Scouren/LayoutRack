@@ -1123,8 +1123,9 @@ const Lower = struct {
         return l.made(i, op, &.{ n.id, other.id }, &.{}, n.kind);
     }
 
-    /// `sized(d)`, `sized(dx, dy)`, each with an optional corner mode (KLayout's default
-    /// `square_limit` keeps square corners).
+    /// `sized(d)`, `sized(dx, dy)`, each with an optional corner mode keyword (KLayout's default
+    /// `square_limit` keeps square corners). A number is always a distance, an integer in dbu:
+    /// KLayout refuses a third value, so `sized(55.nm, 0)` is dx 55 nm, dy 0.
     fn size(l: *Lower, i: usize, n: Node, args: []const exec.Arg) Allocator.Error!Val {
         assert(i < l.t.rows.len);
         var lens: std.ArrayList(Length) = .empty;
@@ -1143,14 +1144,6 @@ const Lower = struct {
                     else => return l.notOption(i, "sized"),
                 };
             },
-            .int => |mode| if (lens.items.len > 0 and argIsMode(args, a)) {
-                corner = switch (mode) {
-                    1 => "octagon",
-                    2 => "square",
-                    else => return l.unsupported(i, "'sized': corner mode {d} has no " ++
-                        "canonical corner", .{mode}),
-                };
-            } else try lens.append(l.arena(), (try l.argLength(i, a, "sized")) orelse return .bad),
             else => try lens.append(l.arena(), (try l.argLength(i, a, "sized")) orelse return .bad),
         };
         if (corner.len == 0) return l.unsupported(i, "'sized': that corner mode has no " ++
@@ -2394,7 +2387,8 @@ const methods = std.StaticStringMap(Method).initComptime(.{
     .{ "in", Method{ .no_form = "the shapes also found exactly in another layer" } },
     .{ "not_in", Method{ .no_form = "the shapes not found exactly in another layer" } },
     .{ "overlap", Method{ .check = CheckSpec{ .op = .overlap, .two = true } } },
-    .{ "corners", Method{ .no_form = "the corners of polygons" } },
+    .{ "corners", Method{ .no_form = "markers on the corners of polygons selected by an angle " ++
+        "range (a bend test; rect_only is stricter)" } },
     .{ "centers", Method{ .no_form = "partial edges" } },
     .{ "start_segments", Method{ .no_form = "partial edges" } },
     .{ "end_segments", Method{ .no_form = "partial edges" } },
@@ -2684,13 +2678,6 @@ fn isZero(v: ir.Value) bool {
     };
 }
 
-/// Whether integer argument `a` of `sized` is its corner mode: the last of three, or the
-/// second of two when the first is a float (`sized(0.1, 2)`).
-fn argIsMode(args: []const exec.Arg, a: exec.Arg) bool {
-    _ = a;
-    return args.len == 3 or (args.len == 2 and args[0] != .int);
-}
-
 fn wordArg(t: *const exec.Trace, a: exec.Arg) ?[]const u8 {
     return switch (a) {
         .str, .sym => |span| t.str(span),
@@ -2907,6 +2894,42 @@ test "callbacks: sky130's with_holes method becomes with_holes filters; other bl
     var unsupported: u32 = 0;
     for (report.entries.items) |e| unsupported += @intFromBool(e.code == .unsupported);
     try std.testing.expectEqual(@as(u32, 1), unsupported);
+}
+
+test "ASAP7 forms: andnot, mm, sized(dx, 0) and a table value under with_angle" {
+    var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+    const deck =
+        \\nwell = input(1, 0)
+        \\sram = input(99, 0)
+        \\(inside, outside) = nwell.andnot(sram)
+        \\outside.width(54.nm, projection).with_angle(0).output("W", "")
+        \\inside.sized(55.nm, 0).sized(-1.mm).output("S", "")
+        \\
+    ;
+    var report: ir.Report = .init(arena);
+    const rules = try read(arena, std.testing.io, deck, "inline.rb", .{}, &report);
+    try std.testing.expect(!report.hasErrors());
+    try std.testing.expectEqual(@as(usize, 2), rules.checks.items.len);
+    const g = &rules.graph;
+    const w = rules.checks.items[0].expr;
+    try std.testing.expectEqual(Op.with_angle, g.opOf(w));
+    const width = g.inputsOf(w)[0];
+    try std.testing.expectEqual(Op.not, g.opOf(g.inputsOf(width)[0]));
+    const s = rules.checks.items[1].expr;
+    try std.testing.expectEqual(Op.size, g.opOf(s));
+    try std.testing.expect(g.opt(s, .value) == null);
+    const inner = g.inputsOf(s)[0];
+    try std.testing.expectEqual(Op.size, g.opOf(inner));
+    try std.testing.expect(g.opt(inner, .dx).?.len.um.eql(Decimal.parse("0.055").?));
+    try std.testing.expect(g.opt(inner, .dy).?.len.um.isZero());
+    try std.testing.expect(g.opt(s, .dy).?.len.um.eql(Decimal.parse("-1000").?));
+    const rules_json = @import("../rules_json.zig");
+    var table: std.Io.Writer.Allocating = .init(arena);
+    try rules_json.writeTable(&table.writer, &rules);
+    try std.testing.expect(std.mem.indexOf(u8, table.written(), "\"W\":54") != null);
+    try std.testing.expect(std.mem.indexOf(u8, table.written(), "\"S\":null") != null);
 }
 
 test "sky130A_mr.drc: 224 rules, no error, lossless through rules JSON" {

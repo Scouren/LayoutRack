@@ -52,6 +52,8 @@ class LRProxy < BasicObject
   def is_a?(c) = c == ::LRProxy
   def kind_of?(c) = c == ::LRProxy
   def respond_to?(*) = true
+  # `a.andnot(b)` is `[a & b, a - b]`: two rows, destructured by the deck.
+  def andnot(o) = [::LR.call(:and, self, [o], nil), ::LR.call(:not, self, [o], nil)]
   # Counts are queried for diagnostics on a symbolic layer with no geometry.
   def count = (::LR.rec(:count, self, []); 0)
 
@@ -96,6 +98,7 @@ class Numeric
   def micron = to_f
   def um2 = to_f
   def nm = self / 1000.0
+  def mm = to_f * 1000.0
   def dbu = LRLength.new(0, self)
 end
 

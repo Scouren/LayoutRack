@@ -53,7 +53,7 @@ pub const caps: caps_mod.Caps = .{
             .four_way,     .plane,      .dx,              .dy,               .corner,
             .negate,       .grid,       .unit,            .spacing,          .inward,
             .outward,      .at_start,   .at_end,          .exact,            .diode,
-            .diode_credit, .window,     .step,
+            .diode_credit, .window,     .step,       .rect_filter,
         },
         .stages = &.{ .drc, .antenna, .density },
     },
@@ -667,12 +667,16 @@ const Ctx = struct {
             });
             return c.axisRow(chk, .approximated, "");
         }
-        try c.out(chk, "{f}.enclosing({f}, {f}, {s}, {s})", .{
-            b, a, d, try c.metric(chk), try c.shield(chk),
+        try c.out(chk, "{f}.enclosing({f}, {f}, {s}, {s}{s})", .{
+            b, a, d, try c.metric(chk), try c.shield(chk), try c.rectAllowed(e),
         });
         if (flag(g, e, .absence_illegal)) {
             try c.out(chk, "{f} - {f}", .{ a, b });
-        } else try c.out(chk, "{f}.interacting({f}) - {f}", .{ a, b, b });
+        } else if (!wordIs(g, e, .outside, "ignored")) {
+            // A source that says the inner shape outside the outer one is ignored (KLayout's
+            // own `enclosing`) gets no such line; Magic's surround flags it.
+            try c.out(chk, "{f}.interacting({f}) - {f}", .{ a, b, b });
+        }
         try c.axisRow(chk, .conservative, "");
     }
 
@@ -884,6 +888,15 @@ const Ctx = struct {
             "this form was not measured on 45-degree geometry";
         try write_mod.row(c.report, .warning, code, chk.id, "the source measures along " ++
             "x and y (angled = axis); {s}", .{why});
+    }
+
+    /// `rect_filter` as KLayout's `, one_side_allowed`...: the sides on which a check may fail.
+    fn rectAllowed(c: *Ctx, e: NodeId) Allocator.Error![]const u8 {
+        const v = c.g.opt(e, .rect_filter) orelse return "";
+        var buf: std.ArrayList(u8) = .empty;
+        var it = std.mem.tokenizeScalar(u8, c.g.str(v.name), ' ');
+        while (it.next()) |tok| try buf.print(c.arena, ", {s}_allowed", .{tok});
+        return buf.items;
     }
 
     /// The expression a layer-name option names, or null.

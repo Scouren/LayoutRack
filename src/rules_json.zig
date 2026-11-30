@@ -103,8 +103,29 @@ pub fn write(w: *Writer, rules: *const ir.Rules) Writer.Error!void {
     try w.writeAll("}\n");
 }
 
+/// The node whose `value` is the rule's number. A `with_angle` filter (the angle is a
+/// direction, not a limit), a `with_area` of zero ("not empty") and the edge pair
+/// conversions are looked through to the measurement below; any other root is its own.
+fn rowRoot(g: *const ir.Graph, root: ir.NodeId) ir.NodeId {
+    var e = root;
+    // Bounded by the graph depth: each step moves to an input, ending at a node not looked through.
+    while (true) {
+        const through = switch (g.opOf(e)) {
+            .with_angle, .to_region, .first, .second => true,
+            .with_area => if (g.opt(e, .value)) |v| switch (v) {
+                .area => |a| a.isZero(),
+                else => false,
+            } else false,
+            else => false,
+        };
+        if (!through) return e;
+        e = g.inputsOf(e)[0];
+    }
+}
+
 /// `{"<rule id>": value, ...}`: the first value of each id, in nm (or nm²)
-/// where exact, as the Python `Rules.table()` gives it.
+/// where exact, as the Python `Rules.table()` gives it. A filter's own angle or an
+/// empty-area test is not the value (`rowRoot`); a rule that is a derived layer has none.
 pub fn writeTable(w: *Writer, rules: *const ir.Rules) Writer.Error!void {
     const g = &rules.graph;
     try w.writeByte('{');
@@ -117,7 +138,8 @@ pub fn writeTable(w: *Writer, rules: *const ir.Rules) Writer.Error!void {
         try w.writeAll(if (n == 0) "\n" else ",\n");
         try str(w, c.id);
         try w.writeByte(':');
-        if (g.opt(c.expr, .value)) |v| try viewValue(w, g, v) else try w.writeAll("null");
+        const v = g.opt(rowRoot(g, c.expr), .value);
+        if (v) |x| try viewValue(w, g, x) else try w.writeAll("null");
         n += 1;
     }
     assert(n <= rules.checks.items.len);
@@ -295,7 +317,7 @@ fn check(w: *Writer, g: *const ir.Graph, c: ir.Check) Writer.Error!void {
         try str(w, if (g.opOf(i) == .ref) g.str(g.opt(i, .what).?.name) else "");
     }
     try w.writeAll("],\"value\":");
-    if (g.opt(c.expr, .value)) |v| try viewValue(w, g, v) else try w.writeAll("null");
+    if (g.opt(rowRoot(g, c.expr), .value)) |v| try viewValue(w, g, v) else try w.writeAll("null");
     try w.writeAll(",\"options\":{");
     var n: usize = 0;
     for (g.optsOf(c.expr)) |o| {
