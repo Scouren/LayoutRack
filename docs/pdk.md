@@ -164,3 +164,14 @@ A check mark in the rla column records agreement with the independent SKY130 inp
 | — | `enclose('nwell', 'dnwell')` | `None` | `None` | `None` |
 | — | `enclose('npc', 'contact')` | `None` | Absent role | Absent role |
 | — | `space('contact', 'tap')` | `None` | `None` | `None` |
+
+## Rule values that differ between a PDK's own files
+
+Where two files of one PDK give different values for what looks like one rule, the outcome is
+recorded here (and, for an installed PDK, in its manifest under `audits`).
+
+| PDK rule | Files | Outcome |
+|---|---|---|
+| sky130A `met3.4` / `m3.4` | `sky130A.tech:4497` says 25 nm, `sky130A_mr.drc:583` says 65 nm | One rule, two reference shapes. The published table has m3.4 = 0.065 um and via2.4 = 0.040 um, and Magic's via2 type already includes the 40 nm surround (`squares-grid 40 200 200`, line 1231), so 65 - 40 = 25. Both values are right. The tech file's message names `met3.4` where its neighbours write `via2.4a - via2.4`; worth an upstream note. |
+| FreePDK45 `Metal1.4` | `rules.txt:39` is a minimum area of 0.00845 um2, `calibreDRC.rul:192` an enclosure of 0.035 um of via1 on two opposite sides | `rules.txt` is the older file. The kit's own release notes (`doc/FreePDK45_Release_Notes.txt`, "Design Rule Changes in this release") say the minimum area rules for metal straddling a contact or via (METAL1.4, METALINT.4, ...) were removed and the metal enclosure of contact and via became an enclosure on two opposite sides (METAL1.3-4, ...). The Calibre deck follows the notes; `rules.txt` still lists the removed rule. |
+| FreePDK45 `Poly.6` | `rules.txt:17` 0.05 um, `calibreDRC.rul:96` 0.075 um | Not settled. The kit's release notes do not mention Poly.6, and the kit holds no rule table text beyond these two files (the DRC test layouts are binary OpenAccess). The Calibre deck is the later of the two files (the notes say its rules were updated in this release; `rules.txt` still lists rules the notes say were removed), so 0.075 is the likelier value. The NCSU design-rule wiki page could not be fetched here, so this stays open until someone reads it: if it says 0.075, `rules.txt` is stale; if 0.05, the Calibre deck is wrong and is a bug to report to NCSU. |

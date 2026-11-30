@@ -674,5 +674,13 @@
       "v_ds_max": "16",
       "source": "libs.ref/sky130_fd_pr/spice/sky130_fd_pr__pfet_g5v0d16v0.pm3.spice: the voltage tag `g5v0d16v0` in the model name"
     }
+  ],
+  "audits": [
+    {
+      "rule_id": "met3.4",
+      "finding": "not a PDK discrepancy: the Magic tech's 25 nm and the KLayout deck's 65 nm are one rule measured from different shapes",
+      "evidence": "The published rule table (skywater-pdk.readthedocs.io/en/main/rules/periphery.html) gives m3.4, via2 enclosed by met3, as 0.065 um and via2.4, via2 enclosed by met2, as 0.040 um. sky130A.tech draws via2 with that surround (`squares-grid 40 200 200` in cifoutput, line 1231; `width v2/m2 280 via2.1a + 2 * via2.4`, line 4491), so Magic's via2 tile is 280 nm wide and its met3 enclosure is 65 - 40 = 25 nm (line 4497). That rule's message names met3.4 where its neighbours (lines 4493, 4496) write the subtraction: a labelling slip in the tech file, not a wrong value.",
+      "outcome": "no change to either value; the query answers 25 for enclose(metal3, via2), as for the other via rules (via2.4a - via2.4)"
+    }
   ]
 }
