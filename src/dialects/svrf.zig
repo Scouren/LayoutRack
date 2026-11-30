@@ -1726,7 +1726,10 @@ pub const caps: caps_mod.Caps = .{
         .stages = &.{ .drc, .lvs },
     },
     .write = .{
-        .checks = &.{ .width, .space, .enclose, .area, .off_grid, .angle, .rect_only, .max_width },
+        .checks = &.{
+            .width,     .space, .enclose, .area, .off_grid, .angle, .rect_only, .max_width,
+            .edge_rule,
+        },
         .ops = &.{
             .ref,     .gds,      .gds_any, .extent,     .empty,       .@"and",      .@"or",
             .not,     .xor,      .size,    .open,       .close,       .interacting, .inside,
@@ -1737,7 +1740,7 @@ pub const caps: caps_mod.Caps = .{
             .corner_touch, .acute,            .scope,      .zero_enclosure,  .outside,
             .touching_ok,  .touching_illegal, .absence_ok, .absence_illegal, .directional,
             .negate,       .dx,               .dy,         .corner,          .bend_illegal,
-            .horizon,
+            .horizon,      .four_way,         .ok_types,   .corner_types,    .corner_distance,
         },
         .stages = &.{ .drc, .lvs },
     },
@@ -1745,13 +1748,18 @@ pub const caps: caps_mod.Caps = .{
         .{ .construct = "squares_grid", .why = "contact cuts a tool generates itself are not " ++
             "in the layout Calibre checks" },
         .{ .construct = "unsupported", .why = "the source step has no canonical form" },
-        .{ .construct = "edge_rule", .why = "Magic's edge rules have no SVRF form measured yet" },
         .{ .construct = "extend", .why = "extension rules have no SVRF form measured yet" },
         .{ .construct = "overlap", .why = "exact overlap per cell instance has no SVRF form" },
         .{ .construct = "surround_ok", .why = "not measured on Calibre yet" },
         .{ .construct = "corner_ok", .why = "not measured on Calibre yet" },
         .{ .construct = "wide_width", .why = "not measured on Calibre yet" },
-        .{ .construct = "four_way", .why = "Magic's edge rules have no SVRF form measured yet" },
+        .{ .construct = "grow_min", .why = "Magic's grow-min is a tile algorithm; SVRF has no " ++
+            "operation that sizes each tile of a shape to a minimum" },
+        .{ .construct = "bridge", .why = "Magic's bridge is a tile algorithm; SVRF has no " ++
+            "operation that fills the box between two corners" },
+        .{ .construct = "boundary", .why = "a cell's abutment box is per cell; an SVRF layer " ++
+            "operation does not see which cell a shape is in" },
+        .{ .construct = "plane", .why = "a plane-limited edge rule has no SVRF form measured" },
     },
 };
 
@@ -2257,6 +2265,10 @@ pub const W = struct {
                     try write_mod.row(c.report, .@"error", .invalid, id, "{s}: {s}: {s}", .{
                         id, why.construct, why.reason,
                     });
+                } else if (why.code == .skipped) {
+                    try write_mod.row(c.report, .info, .skipped, id, "{s}: {s}: {s}", .{
+                        id, why.construct, why.reason,
+                    });
                 } else try write_mod.unsupported(c.report, id, why.construct, "svrf", why.reason);
             } else try ok.append(c.arena, chk);
         }
@@ -2347,6 +2359,16 @@ pub const W = struct {
         const op = g.opOf(e);
         if (!schema.info(op).check) return c.nodeWhy(e, 0);
         if (op != .rect_only and g.opt(e, .value) == null) return missing("value");
+        // `ENCLOSURE a b < 0` is an error in Calibre (a size must be positive), and flags nothing.
+        if (op == .width or op == .space or op == .enclose) {
+            if (g.opt(e, .value)) |v| if (v == .len and v.len.um.isZero() and v.len.plain()) {
+                return .{
+                    .construct = "value",
+                    .reason = "a minimum of 0 flags nothing",
+                    .code = .skipped,
+                };
+            };
+        }
         if (g.opt(e, .cmp)) |v| {
             const m = g.str(v.name);
             const lt = std.mem.eql(u8, m, "lt") or std.mem.eql(u8, m, "le");
@@ -2369,6 +2391,15 @@ pub const W = struct {
         assert(schema.info(op).check);
         switch (op) {
             .width, .area, .rect_only, .enclose => {},
+            .edge_rule => {
+                if (!flagOf(g, e, .four_way)) return no("edge_rule", "only the four-way form " ++
+                    "(edge4way) is measured; Magic's two-way `edge` rules are not");
+                if (g.opt(e, .plane) != null) return reasonOf("plane");
+                for ([_]Key{ .ok_types, .corner_types }) |k| {
+                    const l = c.optNode(e, k) orelse continue;
+                    if (try c.nodeWhy(l, 0)) |why| return why;
+                }
+            },
             .space => {
                 if (g.opt(e, .surround_ok) != null) return reasonOf("surround_ok");
                 if (g.opt(e, .wide_width)) |ww| {
@@ -2460,10 +2491,92 @@ pub const W = struct {
                 if (v == 45) try w.print("ANGLE {f} > 45 < 90\n", .{a});
             },
             .rect_only => try w.print("NOT RECTANGLE {f} ORTHOGONAL ONLY\n", .{a}),
+            .edge_rule => try c.edgeRule(chk),
             .max_width => try w.print("COPY {f}\n", .{a}),
             else => unreachable, // checkWhy refused it
         }
         try c.formRows(chk);
+    }
+
+    /// The layer an option names (`ok_types`, `corner_types`), or null when unset or `0`.
+    fn optNode(c: *W, e: NodeId, k: Key) ?NodeId {
+        const v = c.g.opt(e, k) orelse return null;
+        if (std.mem.eql(u8, c.g.str(v.name), "0")) return null;
+        return c.layer_expr.get(v.name);
+    }
+
+    /// Magic's `edge4way` (klayout-recipes.md edge4way, measured on Calibre in
+    /// docs/verification.md 8): the area `value` deep beyond the edges where the first input
+    /// meets the second may hold only `ok_types`; with corner types, also the `value` long
+    /// stretch past each end of the first input's edges against them, `corner_distance` deep.
+    fn edgeRule(c: *W, chk: ir.Check) write_mod.Error!void {
+        const g = c.g;
+        const e = chk.expr;
+        const ins = g.inputsOf(e);
+        const w = c.w;
+        assert(flagOf(g, e, .four_way));
+        assert(ins.len == 2);
+        const t1: Op = .{ .c = c, .id = ins[0] };
+        const t2: Op = .{ .c = c, .id = ins[1] };
+        const d = g.opt(e, .value).?.len.um;
+        // The types that are not allowed: the complement of `ok_types` (`~(x)` is `extent - x`).
+        const ok = c.optNode(e, .ok_types);
+        const lone = ok != null and g.opOf(c.resolve(ok.?)) == .not and
+            g.opOf(g.inputsOf(c.resolve(ok.?))[0]) == .extent;
+        // As an operand: a layer name, or one group (SVRF reads no redundant parentheses).
+        const not_ok: []const u8 = if (lone) try c.arena.print("{f}", .{Op{
+            .c = c,
+            .id = g.inputsOf(c.resolve(ok.?))[1],
+        }}) else if (ok) |o|
+            try c.arena.print("((EXTENT) NOT {f})", .{Op{ .c = c, .id = o }})
+        else
+            "(EXTENT)";
+        if (ok == null) try write_mod.row(c.report, .warning, .assumed, chk.id, "{s}: ok_types " ++
+            "unset: every type beside the edge is an error", .{chk.id});
+        // The statement is one operation (SVRF reads no statement that is a bare group): the AND
+        // of the area and the types, or an OR of two such groups when corner types extend it.
+        const first = try c.arena.print(
+            "(EXPAND EDGE ({f} COINCIDENT EDGE {f}) OUTSIDE BY {f}) AND {s}",
+            .{ t1, t2, d, not_ok },
+        );
+        var second: ?[]const u8 = null;
+        const corner = c.optNode(e, .corner_types);
+        const cd = g.opt(e, .corner_distance);
+        if (corner != null and cd == null) {
+            try write_mod.row(c.report, .warning, .assumed, chk.id, "{s}: corner_distance " ++
+                "unset: no corner extension", .{chk.id});
+        }
+        if (corner != null and cd != null and !cd.?.len.um.isZero()) {
+            if (c.resolve(corner.?) == c.resolve(ins[0])) {
+                try write_mod.row(c.report, .warning, .approximated, chk.id, "{s}: corner " ++
+                    "extension not written: its corner types are the first types themselves " ++
+                    "(an edge of a layer against itself is not an SVRF operation), not measured", .{
+                    chk.id,
+                });
+            } else if (c.resolve(corner.?) == c.resolve(ins[1])) {
+                try write_mod.row(c.report, .warning, .approximated, chk.id, "{s}: corner " ++
+                    "extension not written: its corner types are the far side, as in Magic's " ++
+                    "overhang, measured without it", .{chk.id});
+            } else {
+                const k: Op = .{ .c = c, .id = corner.? };
+                const edge = try c.arena.print(
+                    "EXPAND EDGE ({f} COINCIDENT EDGE {f}) OUTSIDE BY {f}",
+                    .{ t1, k, cd.?.len.um },
+                );
+                second = try c.arena.print("(({s} EXTEND BY {f}) NOT ({s})) AND {s}", .{
+                    edge, d, edge, not_ok,
+                });
+                if (try c.relation(corner.?, ins[0]) != .disjoint) {
+                    try write_mod.row(c.report, .warning, .approximated, chk.id, "{s}: corner " ++
+                        "extension written as for corner types across a butted edge (measured " ++
+                        "on psd.5b); here the corner types overlap the first types, which is " ++
+                        "not measured", .{chk.id});
+                }
+            }
+        }
+        if (second) |sec| try w.print("({s}) OR ({s})", .{ first, sec }) else try w.writeAll(first);
+        try w.writeByte('\n');
+        try c.axisRow(chk, .approximated, "");
     }
 
     /// The rows that say how a written form differs from the source's rule.

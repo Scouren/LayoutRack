@@ -187,8 +187,9 @@ const magic_read: Sets = .{
         .angle, .overlap, .rect_only, .max_width, .off_grid,
     },
     .ops = &.{
-        .ref, .gds,  .extent, .empty,     .unsupported,  .@"and",      .@"or",
-        .not, .size, .holes,  .with_area, .squares_grid, .interacting,
+        .ref,    .gds,      .extent, .empty,     .unsupported,  .@"and",      .@"or",
+        .not,    .size,     .holes,  .with_area, .squares_grid, .interacting, .grow_min,
+        .bridge, .boundary,
     },
     .options = &.{
         .value,        .metric,      .angled,          .cmp,              .shielded,
@@ -198,6 +199,7 @@ const magic_read: Sets = .{
         .wide_width,   .ok_types,    .corner_types,    .corner_distance,  .four_way,
         .plane,        .dx,          .dy,              .corner,           .border,
         .size,         .spacing,     .grid_x,          .grid_y,           .centered,
+        .grid,         .unit,
     },
     .stages = &.{ .drc, .lvs },
 };

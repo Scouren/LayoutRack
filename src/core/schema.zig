@@ -132,6 +132,16 @@ pub const Op = enum(u8) {
     /// A rule value the source names without saying what it measures, on `extent`:
     /// `value` is the number as written, with no unit (IHP's rule-value file).
     named_value,
+    /// Magic's `grow-min`: each tile (maximal horizontal strip) of the input that is narrower
+    /// or shorter than `value` grows about its centre to `value`, then its box moves out to
+    /// `grid`; `unit` is the layout unit its integer arithmetic runs in (docs/verification.md 18).
+    grow_min,
+    /// Magic's `bridge`: the input, with a box filled between two of its tiles that are at an
+    /// outside corner of each other, less than `spacing` apart and overlapping by less than
+    /// `value` (the bridge width); the box is `value` wide on the diagonal and on `grid`.
+    bridge,
+    /// The abutment box of each cell: the bounding box of the input's shapes in that cell.
+    boundary,
     /// ERC (PLAN 4.4), stage `erc`; the checks work on the extracted nets and devices.
     /// Two labels of different names on one net.
     label_short,
@@ -190,6 +200,7 @@ pub fn info(op: Op) OpInfo {
         .area => check(1, 1, .area),
         .angle => check(1, 1, .int),
         .gds_any => .{ .inputs_min = 0, .inputs_max = 0, .positional = &.{.layer} },
+        .grow_min, .bridge, .boundary => .{ .inputs_min = 1, .inputs_max = 1 },
         .interacting, .inside, .outside, .covering, .coincident => .{
             .inputs_min = 2,
             .inputs_max = 2,
@@ -320,6 +331,10 @@ pub const Key = enum(u8) {
     /// Selectors: how many polygons of the second input a polygon of the first must meet,
     /// `min..max` inclusive (`2..2` exactly two) or `min..` with no upper bound.
     count,
+    /// `grow_min`, `bridge`: the grid the result's box sides are moved out to; unset: none.
+    grid,
+    /// `grow_min`, `bridge`: the unit of the integer arithmetic (Magic's layout grid).
+    unit,
     /// `opaque`: the file its source text came from (where the reader was reading).
     file,
     /// `opaque`: the one-based line its source text starts at.
@@ -465,6 +480,7 @@ pub fn keyType(op: Op, key: Key) ValueType {
         .rect_filter, .cells, .language => .name,
         .min_projection, .max_projection => .length,
         .wide_width_max, .eol_width, .eol_within => .length,
+        .grid, .unit => .length,
         .same_net, .ports, .pin_labels => .flag,
         .net_kind, .device => .name,
         .count, .file => .name,
@@ -483,6 +499,8 @@ pub fn required(op: Op) []const Key {
         .gds => &.{ .layer, .datatype },
         .gds_any => &.{.layer},
         .squares_grid => &.{ .border, .size, .spacing },
+        .grow_min => &.{ .value, .unit },
+        .bridge => &.{ .value, .spacing, .unit },
         .width, .space, .enclose, .extend, .area, .angle, .max_width, .edge_rule => &.{.value},
         .named_value, .open, .close, .snap, .to_region, .with_area => &.{.value},
         .with_holes, .with_angle, .edge_filter => &.{ .value, .cmp },
@@ -618,6 +636,7 @@ fn optional(comptime op: Op) []const Key {
         .with_area => &.{.cmp},
         .squares_grid => &.{ .grid_x, .grid_y, .centered },
         .merge => &.{.min_count},
+        .grow_min, .bridge => &.{.grid},
         .interacting, .inside, .outside, .covering => &.{ .negate, .count },
         .rectangles, .squares => &.{.negate},
         .width => &measure_keys,

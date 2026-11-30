@@ -43,7 +43,7 @@ in silence: what the target cannot say is a report row on stderr, with the line
 and the reason, and the exit status is 1:
 
 ```text
-error[unsupported]: line 1620: 'grow-min' in cifoutput style 'drc' has no canonical operation: ...
+error[unsupported]: poly.7: overhang cannot be written for klayout: Magic's overhang is an edge rule against the empty space of a plane, which the canonical rule does not carry. Dialects that can: magic
 ```
 
 | command | does |

@@ -424,7 +424,7 @@ and a case where either tool flagged something.
 |---|---|---|---|---|---|
 | angle | 5 |  |  |  |  |
 | area | 19 |  |  |  |  |
-| edge_rule |  |  |  | 13 |  |
+| edge_rule | 13 |  |  |  |  |
 | enclose | 22 | 2 |  |  |  |
 | extend |  |  |  | 5 |  |
 | max_width | 39 | 1 |  |  |  |
@@ -485,6 +485,39 @@ under, on FreePDK45's layers).
 | Well.2 | space | fp.space2.below | 1 | 1 |
 
 Every row agrees: each target rule flags its case one grid under the limit and not at it, in both decks; the rules that fire on every case (Active.4, Contact.3) fire alike.
+
+### 8.6 Magic's edge4way in SVRF
+
+The 13 `edge_rule` rows of 8.4 (diff/tap.5 ×2, psd.5a/b, nsd.5a/b, the mv variants, poly.7/8 and var.4 as
+`overhang`) had no SVRF form. The forms follow `klayout-recipes.md` edge4way and were measured on Calibre
+on the same fixtures (`recipe_fixtures.py`: `e4.*` for diff/tap.5, `e4c.*` for psd.5b):
+
+| Magic | SVRF |
+|---|---|
+| `edge4way t1 t2 d OK 0 0` | `(EXPAND EDGE (t1 COINCIDENT EDGE t2) OUTSIDE BY d) AND bad`, `bad` = the types that are not `OK` |
+| the same with corner types `K` and distance `c` | `((EXPAND EDGE (t1 COINCIDENT EDGE t2) OUTSIDE BY d) AND bad) OR (((EXPAND EDGE (t1 COINCIDENT EDGE K) OUTSIDE BY c EXTEND BY d) NOT (EXPAND EDGE (t1 COINCIDENT EDGE K) OUTSIDE BY c)) AND bad)` |
+
+| case | Magic | Calibre (`COIN EDGE`, inside from t2 and outside from t1) | KLayout recipe |
+|---|---|---|---|
+| e4.at, e4.single, e4.corner | none | none | none |
+| e4.below | 2 | 2 | 2 |
+| e4.beyond | 1 | 1 | 1 |
+| e4c.step50, e4c.step300, e4c.gap100 | 1 each | 1 each | 1 each |
+| e4c.flush, e4c.psdup, e4c.gap130, e4c.diag100, e4c.diag80 | none | none | none |
+
+Calibre's syntax, found as compile errors: a rule statement must be an operation (`A AND B`), not one
+group (`(A AND B)`), and an operand is a layer name or one group, never `((...))`; an edge layer may be an
+expression (`(t1 COINCIDENT EDGE t2)`) inside `EXPAND EDGE`. A rule whose minimum is 0 (a `squares-grid`
+border of 0 gives `ENCLOSURE a b < 0`) is an error in Calibre (`NUM3`, the value must be positive) and flags
+nothing, so the writer skips it with a `skipped` row. A corner type that is the first type itself would be
+`COINCIDENT EDGE` of a layer with itself (`INP5`, identical input layers): the corner extension is not
+written, with an `approximated` row.
+
+Audit (a) re-run on the deck the writer now emits (`audit_svrf.sh`): the `edge_rule` row of 8.4 is 13 agree,
+0 unsupported. The `plane`-limited form and Magic's two-way `edge` rule stay unsupported (neither is in
+sky130A.tech). The audit also lists 7 rows with no explaining report row, all `VIA2.implied.border` (the cut
+border of the implied via2 rules) flagged by Calibre on the `illegal.*` mimcap cases: not an edge rule; Magic
+never checks that border, and the audit's rule table has no id for it.
 
 ## 9. Magic writer: round trip and foreign rules
 
@@ -1061,3 +1094,75 @@ not done (no Calibre here).
 
 Reproduce: `nix develop .#check -c python3 -m unittest test_erc -v` from `python/` (11 tests, about 70 s);
 the fixtures alone: `klayout -b -r tools/measure/erc_fixtures.py -rd out=DIR`.
+
+## 18. Magic CIF operations: grow-min, bridge, mask-hints, boundary
+
+`sky130A.tech` builds some of its DRC layers with four `cifoutput` operations that had no canonical
+form: nine rules of the `full` variant (nwell.8 ×2, diff/tap.21, the three rpm rules, hvi.5 ×2,
+tunm.8) were left out of the KLayout translation. Magic's own source (`cif/CIFgen.c`) says what
+each does; the measurements below are Magic 8.3.629 as `runs.job` runs it (the PDK's rc, so the
+layout grid is lambda/2 = 5 nm) against the canonical forms.
+
+Reproduce: `nix develop .#check -c tools/measure/cif_ops.sh OUT`. `tools/measure/cif_probe.py` adds
+a cifoutput style `probe` to a copy of the tech file, lets Magic write the GDS for a fixture of
+rectangles on met1 and prints the polygons per case; `tools/measure/cif_helpers_check.py` runs the
+KLayout helpers (`src/dialects/klayout_cif.rb`) on the same GDS and prints the same table.
+
+| operation | canonical form | KLayout | SVRF |
+|---|---|---|---|
+| `grow-min d` | `grow_min(value, unit, grid)` | `lr_grow_min`, Magic's integer arithmetic on the rectangles | unsupported: no operation sizes each tile |
+| `bridge s w` | `bridge(spacing, value, unit, grid)` | `lr_bridge`, the fill box between corner pairs | unsupported, as above |
+| `mask-hints N` | `empty`, with an `assumed` row | `polygon_layer` | `(EXTENT) NOT (EXTENT)` |
+| `boundary` | `boundary(abutment layer)` | `layer.extents`, with a `permissive` row | unsupported: cells are not visible to a layer operation |
+
+**`grow-min`.** Magic walks its tiles (maximal horizontal strips, joined vertically when two have the
+same x range). A tile narrower than `d` grows in x about its centre, a tile shorter than `d` in y;
+the box is then moved out to the style's `gridlimit` (`SetMinBoxGrid`, `SetBoxGrid`). The
+arithmetic is C integer arithmetic in the layout unit (5 nm): `(d - w) / 2` truncates, the box is
+recentred when that falls short, and every side moves outward to a multiple of `gridlimit` units.
+`gridlimit 5` in the `gdsii` style is 25 nm; the `drc` style has none, so its results are not
+snapped. The grid scales with the layout unit and the limit, not with the shape: with `gridlimit` 1,
+2, 5 and 10 the snapped sides were multiples of 5, 10, 25 and 50 nm. A tile that is both narrower
+and shorter than `d` grows toward the side where the tile above or below is solid (`cifGrowMinFunc`'s
+bordering-tile branch); the canonical form does not say that.
+
+| fixture | pairs | same polygons |
+|---|---|---|
+| rectangles 1000 long and 300..410 nm wide, and 1000 wide and 300..410 nm tall, at offsets 0 and 5 nm, limit 400 | 92 | 92 |
+| rectangles 700..845 nm wide at offsets 0..20 nm, limits 840, 1270, 410, grid 25 nm | 225 | 225 |
+| the same, no grid (as the `drc` style) | 225 | 225 |
+| fifteen shapes (thin, wide, odd width, bar, square, twin bars, bars beside a wider shape, L, T, step, ring), limits 400 and 1000 | 30 | 25 |
+
+The five that differ are the L, T, ring and step at limit 1000 and the ring at limit 400: each has a
+tile that is both narrower and shorter than the limit. The writer says so in an `approximated` row, and the
+deck counts shapes that are not rectangles at run time.
+
+**`bridge s w`.** Magic fills a box between two tiles that are at an outside corner of each other
+(`cifBridgeFunc1`): a tile whose NE (or SE) corner has another tile's SW (NW) corner within `s`
+across the gap and overlapping its side by less than `w`. The box is `GetExpandedAreaGrid`: the
+corners' span grown so that the diagonal of the join is at least `w`, with `sqrt` and `ceil` in the
+layout unit, then moved out to the grid. The first argument only gates (the results for
+`bridge 380 600` and `bridge 700 600` are the same), the second sets the size. The layer is kept.
+
+| fixture | pairs | same polygons |
+|---|---|---|
+| two 500 × 2000 boxes, gap 100..370 nm, overlap 0..370 nm, five (s, w) pairs, grid 25 nm | 180 | 180 |
+| the same, no grid | 180 | 180 |
+| eighteen cases of gaps, overlaps, corners and L shapes of boxes, three (s, w) pairs | 54 | 51 |
+
+The three that differ are an L-shaped tile with a corner pair inside it. The overlap case
+(`cifBridgeFunc2`, two tiles that overlap at a corner by less than `w`) is not written.
+
+**`mask-hints N`.** Magic adds the rectangles stored in the cell property `MASKHINTS_N`. They are
+stored only when `gds read` is told to make hints (`gds maskhints`), for a layer that has a
+`mask-hints` operation in the output style; or when a cifinput layer has a `mask-hints` line, which
+`sky130A.tech` has none of. A GDS with a rectangle or an L-shaped polygon on HVI (75/20) gave an
+empty `mask-hints HVI` layer in the `drc` style, both alone and or'ed into met1 (`hints` set of
+`cif_probe.py`). So the canonical form is `empty`; hvi.5 is then a spacing rule on the n-wells alone,
+as Magic runs it.
+
+**`boundary`.** The cell's `FIXED_BBOX` property, set when the GDS is read: the cifinput line
+`boundary` on `BOUND,STDCELL,PADCELL` stores the last tile of those layers in the cell. The `drc`
+style's `boundary` paints that box. The canonical `boundary` takes the cifinput layer; KLayout has
+no per-cell view of a flat run, so `layer.extents` stands for it. A shape in a cell with no box
+under a cell that has one is flagged by Magic and not by that form, so the writer says `permissive`.

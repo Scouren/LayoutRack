@@ -40,8 +40,9 @@ pub const caps: caps_mod.Caps = .{
             .width, .space, .enclose, .extend, .edge_rule, .area, .angle, .max_width, .rect_only,
         },
         .ops = &.{
-            .ref, .gds, .gds_any, .extent, .empty,     .@"and",      .@"or",
-            .not, .xor, .size,    .holes,  .with_area, .interacting,
+            .ref,    .gds,      .gds_any, .extent, .empty,     .@"and",      .@"or",
+            .not,    .xor,      .size,    .holes,  .with_area, .interacting, .grow_min,
+            .bridge, .boundary,
         },
         .options = &.{
             .value,        .metric,     .angled,          .cmp,              .shielded,
@@ -49,7 +50,7 @@ pub const caps: caps_mod.Caps = .{
             .corner_ok,    .absence_ok, .absence_illegal, .directional,      .bend_illegal,
             .horizon,      .wide_width, .ok_types,        .corner_types,     .corner_distance,
             .four_way,     .plane,      .dx,              .dy,               .corner,
-            .negate,
+            .negate,       .grid,       .unit,            .spacing,
         },
         .stages = &.{.drc},
     },
@@ -95,6 +96,11 @@ pub fn write(
         }
         if (gi > 0) try w.writeAll("end\n");
     }
+    for (rules.graph.ops.items) |op| if (op == .grow_min or op == .bridge) {
+        try w.writeAll("\n$lr_not_rect && RBA::Logger::warn(\"LayoutRack: grow_min/bridge met " ++
+            "#{$lr_not_rect} shape(s) that are not rectangles; see the translation report\")\n");
+        break;
+    };
     assert(groups.items.len >= 1);
 }
 
@@ -107,6 +113,9 @@ const Memo = union(enum) { todo, ok, no: Why };
 
 /// How two type-list layers relate, by the layers they are unions of.
 const Relation = enum { same, a_in_b, b_in_a, disjoint, partial };
+
+/// Magic's tile operations for the deck (`klayout_cif.rb`), written once before the rules.
+const cif_helpers = @embedFile("klayout_cif.rb");
 
 const Ctx = struct {
     arena: Allocator,
@@ -174,6 +183,10 @@ const Ctx = struct {
             \\
         );
         assert(groups.len > 0);
+        for (c.g.ops.items) |op| if (op == .grow_min or op == .bridge) {
+            try c.w.print("\n{s}\n", .{cif_helpers});
+            break;
+        };
     }
 
     /// `$name ||= "default"`, the default from `opts` when it names one.
@@ -241,6 +254,7 @@ const Ctx = struct {
         for ([_]Key{ .corner_ok, .ok_types, .corner_types }) |k| {
             if (c.optLayer(e, k)) |l| try c.need(l, 0);
         }
+        try c.tileRows(chk);
         switch (g.opOf(e)) {
             .width => try c.width(chk),
             .space => if (ins.len == 1) try c.space1(chk) else try c.space2(chk),
@@ -257,6 +271,37 @@ const Ctx = struct {
             .max_width => try c.maxWidth(chk),
             .rect_only => try c.out(chk, "{f}.corners(1.0 .. 180.0)", .{c.lv(ins[0])}),
             else => unreachable, // checkWhy refused it
+        }
+    }
+
+    /// The rows for the layers of `chk` that Magic builds with tile algorithms (grow-min,
+    /// bridge) or from a cell's abutment box, which a flat KLayout run cannot say exactly.
+    fn tileRows(c: *Ctx, chk: ir.Check) Error!void {
+        assert(c.g.inputsOf(chk.expr).len >= 1);
+        const rows = [_]struct { op: Op, code: schema.Code, sev: schema.Severity, why: []const u8 }{
+            .{ .op = .grow_min, .code = .approximated, .sev = .warning, .why = "grow-min is " ++
+                "written as Magic's tile arithmetic: measured exact on rectangles and on shapes " ++
+                "whose tiles are narrow or short but not both; where a tile is both, Magic " ++
+                "grows toward its bordering tile, which is not written (a run-time warning " ++
+                "counts the shapes that are not rectangles)" },
+            .{ .op = .bridge, .code = .approximated, .sev = .warning, .why = "bridge is " ++
+                "written as Magic's corner-to-corner fill for rectangles that do not touch " ++
+                "(measured exact); the fill where tiles overlap at a corner, and corners of " ++
+                "shapes that are not rectangles, are not written" },
+            .{
+                .op = .boundary,
+                .code = .permissive,
+                .sev = .@"error",
+                .why = "the abutment box is each cell's own: written as the boxes of every " ++
+                    "cell in the flat layout, so a shape in a cell with no box is not flagged " ++
+                    "when a cell above it has one",
+            },
+        };
+        for (rows) |r| {
+            for (c.g.inputsOf(chk.expr)) |i| if (c.hasOp(c.resolve(i), r.op, 0)) {
+                try write_mod.row(c.report, r.sev, r.code, chk.id, "{s}", .{r.why});
+                break;
+            };
         }
     }
 
@@ -362,6 +407,10 @@ const Ctx = struct {
                 for (g.inputsOf(id)) |i| if (try c.nodeWhy(i, depth + 1)) |y| break :blk y;
                 break :blk null;
             },
+            .grow_min, .bridge, .boundary => blk: {
+                for (g.inputsOf(id)) |i| if (try c.nodeWhy(i, depth + 1)) |y| break :blk y;
+                break :blk null;
+            },
             .size => if (g.opt(id, .corner) != null and !wordIs(g, id, .corner, "square"))
                 .{ .construct = "size", .reason = "only square corners are written" }
             else
@@ -425,6 +474,14 @@ const Ctx = struct {
                 });
             },
             .holes => try w.print("{f}.holes", .{c.lv(ins[0])}),
+            .grow_min => try w.print("lr_grow_min({f}, {f}, {f}, {f})", .{
+                c.lv(ins[0]), c.len(id, .value), c.lenUnset(id, .grid), c.len(id, .unit),
+            }),
+            .bridge => try w.print("lr_bridge({f}, {f}, {f}, {f}, {f})", .{
+                c.lv(ins[0]),          c.len(id, .spacing), c.len(id, .value),
+                c.lenUnset(id, .grid), c.len(id, .unit),
+            }),
+            .boundary => try w.print("{f}.extents", .{c.lv(ins[0])}),
             .with_area => {
                 if (g.opt(id, .cmp) == null) try c.assumed("cmp", "`<`");
                 try w.print("{f}.with_area(nil, {f})", .{
@@ -796,6 +853,12 @@ const Ctx = struct {
     fn assumed(c: *Ctx, key: []const u8, meaning: []const u8) Error!void {
         try write_mod.row(c.report, .warning, .assumed, c.rule, "option '{s}' unset: " ++
             "written as {s}", .{ key, meaning });
+    }
+
+    /// An optional length that means "none" when unset: 0.
+    fn lenUnset(c: *Ctx, e: NodeId, k: Key) LenFmt {
+        const v = c.g.opt(e, k) orelse return fmtLen(.{ .um = decimal.Decimal.fromInt(0) });
+        return fmtLen(v.len);
     }
 
     /// An optional length: unset is 0, with a row.

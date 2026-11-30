@@ -67,9 +67,27 @@ class WriteKlayout(unittest.TestCase):
         text, report = lr.translate("magic", "klayout", open(MAGIC).read(), stages=("drc",))
         self.assertIn("met1.1", text)
         self.assertIn("met1.2", text)
-        for e in report.errors:                      # every loss says who can
-            self.assertEqual(e.code, "unsupported")
-            self.assertIn("dialects that", e.message.lower())
+        for e in report.errors:                      # every loss says who can, or which way it errs
+            self.assertIn(e.code, ("unsupported", "permissive"))
+            if e.code == "unsupported":
+                self.assertIn("dialects that", e.message.lower())
+
+    def test_the_cif_tile_operations_are_written(self):
+        # nwell.8, diff/tap.21 (bridge), rpm.* (grow-min), hvi.5 (mask-hints) and tunm.8
+        # (boundary) were left out of the full variant: docs/verification.md 18.
+        text, report = lr.translate("magic", "klayout", open(MAGIC).read(), stages=("drc",),
+                                    switches={"drc_variant": "full"})
+        for rule in ("nwell.8", "diff/tap.21", "rpm.3 + rpm.7", "hvi.5", "tunm.8"):
+            self.assertTrue(any(f"output(\"{rule}\"" in l for l in text.splitlines()), rule)
+        self.assertIn("lr_bridge(", text)
+        self.assertIn("lr_grow_min(", text)
+        self.assertIn(".extents", text)
+        unwritten = [e.rule for e in report if e.code == "unsupported"]
+        for rule in ("nwell.8", "diff/tap.21", "hvi.5", "tunm.8"):
+            self.assertNotIn(rule, unwritten)
+        # each tile rule says how it differs from Magic: the abutment box per cell is permissive
+        self.assertTrue(any(e.code == "permissive" and e.rule == "tunm.8" for e in report))
+        self.assertTrue(any(e.code == "approximated" and e.rule == "rpm.3 + rpm.7" for e in report))
 
     def test_rules_json_is_lossless(self):
         rules, _ = lr.read_file("magic", MAGIC, layer_names=LAYER_NAMES)

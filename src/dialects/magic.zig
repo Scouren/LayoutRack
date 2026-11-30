@@ -211,6 +211,8 @@ const Cif = struct {
     /// nm per CIF unit (10 unless `nanometers` or `angstroms`).
     unit_nm: Decimal = Decimal.fromInt(10),
     grid_nm: ?Decimal = null,
+    /// `gridlimit N`: the output grid is N layout units; 0 when the style has none.
+    gridlimit: i64 = 0,
     defs: std.ArrayList(Def) = .empty,
     /// Names an operand may use: templayers (input), every layer (output).
     def_index: std.StringHashMapUnmanaged(u32) = .empty,
@@ -241,6 +243,8 @@ const Ctx = struct {
     lambda_nm: ?Decimal = null,
     lambda_line: u32 = 0,
     drc_cif: ?Cif = null,
+    /// The cifinput layer whose shapes set a cell's abutment box (`boundary`), once read.
+    abutment: ?NodeId = null,
     aggs: std.ArrayList(Agg) = .empty,
     agg_lines: std.ArrayList(AggLine) = .empty,
 
@@ -944,6 +948,7 @@ const Ctx = struct {
                 .{},
             );
             cif.grid_nm = n.mul(cif.unit_nm);
+            cif.gridlimit = n.toInt() orelse 0;
         } else if (std.mem.eql(u8, w, "options")) {
             try c.aggregate(
                 .{
@@ -1144,6 +1149,17 @@ const Ctx = struct {
                 "with connectivity (phase 6)", r),
             .output_data => try c.note(cif, .info, .deferred, "GDS output data, for the " ++
                 "layer map writer (phase 7)", r),
+            .grow_min => return c.growMinOp(cif, cur, r),
+            .bridge => return c.bridgeOp(cif, cur, r),
+            .mask_hints => {
+                // Hints are stored only when `gds read` is told to (`gds maskhints`) and only
+                // for a layer whose output style has a mask-hints operation; the PDK's rc
+                // does not, so the geometry is empty (measured, docs/verification.md 18).
+                if (cif.side == .output) try c.note(cif, .warning, .assumed, "reads no " ++
+                    "geometry: mask hints exist only when `gds read` is asked to make them, " ++
+                    "which sky130's rc does not (measured: empty)", r);
+            },
+            .boundary => return c.boundaryOp(cif, cur, r),
             .bloat_all => {
                 if (cif.side == .input or r.tokens.len != 3) return c.unsupportedOp(cif, r);
                 // `bloat-all seeds into`: the material of `into` connected to `seeds`,
@@ -1218,6 +1234,80 @@ const Ctx = struct {
             .{ .key = .dy, .value = .{ .len = len } },
             .{ .key = .corner, .value = .{ .name = corner } },
         });
+    }
+
+    /// Magic's integer unit in micrometres: the layout grid, `lambda * N / D` for the rc's
+    /// `scalegrid N D`, else half of lambda, which is what sky130's rc sets.
+    fn layoutUnit(c: *Ctx, cif: *const Cif, r: Record) Allocator.Error!?decimal.Length {
+        const lam = c.lambda_nm orelse {
+            try c.unknown(r.line, "'{s}': lambda is unknown", .{r.tokens[0].text});
+            return null;
+        };
+        var nm = lam.divInt(2) orelse return null;
+        if (c.rc.scalegrid) |sg| {
+            const scaled = lam.mul(Decimal.fromInt(sg[0])) orelse return null;
+            nm = scaled.divInt(sg[1]) orelse return null;
+        } else try c.note(cif, .warning, .assumed, "the layout unit its arithmetic runs in is " ++
+            "taken as half of lambda (what sky130's rc sets with `scalegrid 1 2`): no rc " ++
+            "was read", r);
+        return .{ .um = nm.shift(-3) };
+    }
+
+    /// The options `grow_min` and `bridge` share: the layout unit and the output grid.
+    fn cifGridOpts(
+        c: *Ctx,
+        cif: *const Cif,
+        r: Record,
+        opts: *std.ArrayList(Opt),
+    ) Allocator.Error!bool {
+        const unit = try c.layoutUnit(cif, r) orelse return false;
+        try opts.append(c.arena, .{ .key = .unit, .value = .{ .len = unit } });
+        if (cif.gridlimit > 1) {
+            const grid = unit.um.mul(Decimal.fromInt(cif.gridlimit)) orelse return false;
+            try opts.append(c.arena, .{ .key = .grid, .value = .{ .len = .{ .um = grid } } });
+        }
+        return true;
+    }
+
+    /// `grow-min d`: narrow or short tiles grow to `d` (docs/verification.md 18).
+    fn growMinOp(c: *Ctx, cif: *const Cif, cur: NodeId, r: Record) Allocator.Error!NodeId {
+        if (r.tokens.len != 2) return c.badOp(r, "takes one distance");
+        const got = try c.cifLength(cif, r.tokens[1], r.line);
+        const d = got orelse return c.badOp(r, "takes one distance");
+        var opts: std.ArrayList(Opt) = .empty;
+        try opts.append(c.arena, .{ .key = .value, .value = .{ .len = d } });
+        if (!try c.cifGridOpts(cif, r, &opts)) return c.unsupportedNode("grow-min");
+        return c.g().node(c.arena, .grow_min, &.{cur}, opts.items);
+    }
+
+    /// `bridge spacing width`: the gap and overlap limits of a bridge between corners.
+    fn bridgeOp(c: *Ctx, cif: *const Cif, cur: NodeId, r: Record) Allocator.Error!NodeId {
+        if (r.tokens.len != 3) return c.badOp(r, "takes a spacing and a width");
+        const g1 = try c.cifLength(cif, r.tokens[1], r.line);
+        const g2 = try c.cifLength(cif, r.tokens[2], r.line);
+        const gap = g1 orelse return c.badOp(r, "takes distances");
+        const width = g2 orelse return c.badOp(r, "takes distances");
+        var opts: std.ArrayList(Opt) = .empty;
+        try opts.append(c.arena, .{ .key = .value, .value = .{ .len = width } });
+        try opts.append(c.arena, .{ .key = .spacing, .value = .{ .len = gap } });
+        if (!try c.cifGridOpts(cif, r, &opts)) return c.unsupportedNode("bridge");
+        return c.g().node(c.arena, .bridge, &.{cur}, opts.items);
+    }
+
+    /// Input side: the layer so far sets each cell's abutment box. Output side: that box.
+    fn boundaryOp(c: *Ctx, cif: *const Cif, cur: NodeId, r: Record) Allocator.Error!NodeId {
+        if (cif.side == .input) {
+            c.abutment = cur;
+            return cur;
+        }
+        const from = c.abutment orelse {
+            try c.note(cif, .warning, .assumed, "no cifinput layer sets the abutment box: " ++
+                "read as empty", r);
+            return cur;
+        };
+        const box = try c.g().node(c.arena, .boundary, &.{from}, &.{});
+        if (c.g().opOf(cur) == .empty) return box;
+        return c.g().node(c.arena, .@"or", &.{ cur, box }, &.{});
     }
 
     fn badOp(c: *Ctx, r: Record, why: []const u8) Allocator.Error!NodeId {
@@ -2089,6 +2179,10 @@ const OpKind = enum {
     output_data,
     unsupported,
     bloat_all,
+    grow_min,
+    bridge,
+    mask_hints,
+    boundary,
 };
 
 /// What each CIF op keyword becomes. `unsupported`: no canonical operation.
@@ -2107,14 +2201,21 @@ const cif_ops = std.StaticStringMap(OpKind).initComptime(.{
         "bloat-max",
         .unsupported,
     },
-    .{ "grow-min", .unsupported },  .{ "grow-grid", .unsupported },     .{ "bridge", .unsupported },
-    .{ "slots", .unsupported },
+    .{ "grow-min", .grow_min },     .{ "grow-grid", .unsupported },     .{ "bridge", .bridge },
+    .{ "slots", .unsupported },     .{ "boundary", .boundary },
     .{
         "mask-hints",
+        .mask_hints,
+    },
+    .{ "bbox", .unsupported },      .{ "net", .unsupported },
+    .{
+        "maxrect",
         .unsupported,
     },
-    .{ "boundary", .unsupported },  .{ "bbox", .unsupported },          .{ "net", .unsupported },
-    .{ "maxrect", .unsupported },   .{ "min-area", .unsupported },
+    .{
+        "min-area",
+        .unsupported,
+    },
 });
 
 const unsupported_why = std.StaticStringMap([]const u8).initComptime(.{
@@ -2122,12 +2223,8 @@ const unsupported_why = std.StaticStringMap([]const u8).initComptime(.{
     .{ "bloat-all", "grows into the whole connected area of other types (a flood fill)" },
     .{ "bloat-min", "grows to a minimum per neighbouring type" },
     .{ "bloat-max", "grows to a maximum per neighbouring type" },
-    .{ "grow-min", "grows only shapes narrower than a width, up to that width" },
     .{ "grow-grid", "grows to a grid" },
-    .{ "bridge", "adds material between shapes closer than a spacing, Magic's own fill rule" },
     .{ "slots", "cuts slots by Magic's own placement rule" },
-    .{ "mask-hints", "reads mask-hint properties stored in cells, not geometry" },
-    .{ "boundary", "the cell's abutment box, not drawn geometry" },
     .{ "bbox", "a cell's bounding box, which depends on the hierarchy" },
     .{ "net", "selects by net name" },
     .{ "maxrect", "the largest rectangle inside each shape" },
@@ -2508,6 +2605,13 @@ fn layerNamed(rules: *const ir.Rules, name: []const u8) ?ir.Layer {
     return null;
 }
 
+/// What a reference to a named layer stands for.
+fn layerOf(rules: *const ir.Rules, node: NodeId) NodeId {
+    const g = &rules.graph;
+    if (g.opOf(node) != .ref) return node;
+    return layerNamed(rules, g.str(g.opt(node, .what).?.name)).?.expr;
+}
+
 fn checkNamed(rules: *const ir.Rules, id: []const u8) ?ir.Check {
     for (rules.checks.items) |c| if (std.mem.eql(u8, c.id, id)) return c;
     return null;
@@ -2560,6 +2664,75 @@ test "a small tech file: names, type lists, ids, variants, units" {
     // No rc: the metric is assumed, at the drc section's line.
     try std.testing.expect(hasRow(&report, .assumed, lineOf(test_tech, "drc\n")));
     try std.testing.expectEqual(@as(usize, 1), rules.connects.items.len);
+}
+
+test "grow-min, bridge, boundary and mask-hints read as canonical operations" {
+    var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+    var report: ir.Report = .init(arena);
+    const tech =
+        \\tech
+        \\ format 35
+        \\ tiny
+        \\end
+        \\planes
+        \\ metal1,m1
+        \\end
+        \\types
+        \\ metal1 metal1,m1,met1
+        \\ metal1 bound,bd
+        \\end
+        \\cifoutput
+        \\style drc
+        \\ scalefactor 10 nanometers
+        \\ gridlimit 5
+        \\ templayer wide met1
+        \\ grow-min 840
+        \\ bridge 700 600
+        \\ templayer box
+        \\ boundary
+        \\ templayer hints
+        \\ mask-hints HVI
+        \\end
+        \\cifinput
+        \\style in
+        \\ scalefactor 10 nanometers
+        \\ layer bound BOUND
+        \\ boundary
+        \\ layer m1 M1
+        \\end
+        \\drc
+        \\ style drc
+        \\ cifstyle drc
+        \\ cifmaxwidth wide 0 bend_illegal "wide (wide)"
+        \\ cifmaxwidth box 0 bend_illegal "box (box)"
+        \\ cifmaxwidth hints 0 bend_illegal "hints (hints)"
+        \\end
+        \\
+    ;
+    const names = [_]GdsName{.{ .name = "met1", .layer = 68, .datatype = 20 }};
+    const rules = try read(arena, tech, .{ .layer_names = &names }, &report);
+    const g = &rules.graph;
+    const wide = checkNamed(&rules, "wide").?;
+    const bridge = layerOf(&rules, g.inputsOf(wide.expr)[0]);
+    try std.testing.expectEqual(schema.Op.bridge, g.opOf(bridge));
+    try std.testing.expect(g.opt(bridge, .spacing).?.len.um.eql(Decimal.parse("0.7").?));
+    try std.testing.expect(g.opt(bridge, .value).?.len.um.eql(Decimal.parse("0.6").?));
+    // No rc: lambda is 10 nm and the unit is half of it; gridlimit 5 of those is the grid.
+    try std.testing.expect(g.opt(bridge, .unit).?.len.um.eql(Decimal.parse("0.005").?));
+    try std.testing.expect(g.opt(bridge, .grid).?.len.um.eql(Decimal.parse("0.025").?));
+    const grow = g.inputsOf(bridge)[0];
+    try std.testing.expectEqual(schema.Op.grow_min, g.opOf(grow));
+    try std.testing.expect(g.opt(grow, .value).?.len.um.eql(Decimal.parse("0.84").?));
+    // `boundary` is the abutment box the cifinput `boundary` layer sets; hints are empty.
+    const box = checkNamed(&rules, "box").?;
+    const abutment = layerOf(&rules, g.inputsOf(box.expr)[0]);
+    try std.testing.expectEqual(schema.Op.boundary, g.opOf(abutment));
+    const hints = checkNamed(&rules, "hints").?;
+    const none = layerOf(&rules, g.inputsOf(hints.expr)[0]);
+    try std.testing.expectEqual(schema.Op.empty, g.opOf(none));
+    for (report.entries.items) |e| try std.testing.expect(e.code != .unsupported);
 }
 
 test "extract substrate connects its type set to the named global net" {
