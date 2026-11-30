@@ -53,7 +53,7 @@ pub const caps: caps_mod.Caps = .{
             .four_way,     .plane,      .dx,              .dy,               .corner,
             .negate,       .grid,       .unit,            .spacing,          .inward,
             .outward,      .at_start,   .at_end,          .exact,            .diode,
-            .diode_credit, .window,     .step,       .rect_filter,
+            .diode_credit, .window,     .step,            .rect_filter,
         },
         .stages = &.{ .drc, .antenna, .density },
     },
